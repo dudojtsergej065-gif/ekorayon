@@ -71,4 +71,41 @@
  }
 })();
 </script>
+
+<script>
+(()=> {
+ const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(reduce)return;
+ const root=document.documentElement;
+ const fine=window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+ if(fine){
+  let queued=false;
+  window.addEventListener('pointermove',event=>{
+   if(queued)return;
+   queued=true;
+   window.requestAnimationFrame(()=>{
+    root.style.setProperty('--eco-pointer-x',event.clientX+'px');
+    root.style.setProperty('--eco-pointer-y',event.clientY+'px');
+    document.body.classList.add('eco-pointer-active');
+    queued=false;
+   });
+  },{passive:true});
+  window.addEventListener('pointerleave',()=>document.body.classList.remove('eco-pointer-active'),{passive:true});
+ }
+ const layer=document.getElementById('eco-motion-layer');
+ if(layer&&!layer.querySelector('.eco-spark')){
+  for(let i=0;i<14;i++){
+   const spark=document.createElement('i');
+   spark.className='eco-spark';
+   spark.style.setProperty('--spark-x',(6+((i*29)%88))+'%');
+   spark.style.setProperty('--spark-y',(8+((i*41)%82))+'%');
+   spark.style.setProperty('--spark-size',(2+(i%3))+'px');
+   spark.style.setProperty('--spark-duration',(4+(i%6))+'s');
+   spark.style.setProperty('--spark-delay',(-((i*3)%11))+'s');
+   spark.style.setProperty('--spark-alpha',(.2+(i%4)*.12).toFixed(2));
+   layer.appendChild(spark);
+  }
+ }
+})();
+</script>
 </body></html>

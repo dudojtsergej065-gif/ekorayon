@@ -736,17 +736,16 @@ app.post('/admin/clean-test-data',requireMainAdmin,async(req,res,next)=>{
 
 /* ЭКОРАЙОН LIVE — открытая панель подтверждённых результатов района. */
 app.get('/live',async(req,res,next)=>{try{
- const [totals,trend,materials,leaders,recent,expeditions]=await Promise.all([
+ const [totals,trend,materials,leaders,recent]=await Promise.all([
   query(`SELECT
    (SELECT COALESCE(SUM(e.quantity),0)::numeric(14,2) FROM collection_entries e JOIN schools s ON s.id=e.school_id WHERE e.status='approved' AND s.status='active') total_kg,
    (SELECT COUNT(*)::int FROM schools WHERE status='active') schools,
    (SELECT COUNT(*)::int FROM classes c JOIN schools s ON s.id=c.school_id WHERE c.active=true AND s.status='active') classes,
-   (SELECT COUNT(*)::int FROM students st JOIN schools s ON s.id=st.school_id WHERE s.status='active') students,
-   (SELECT COUNT(*)::int FROM expedition_participants ep JOIN schools s ON s.id=ep.school_id WHERE s.status='active') expedition_teams`),
-  query(`SELECT to_char(period_month,'YYYY-MM') month,COALESCE(SUM(quantity),0)::numeric(14,2) kg
+   (SELECT COUNT(*)::int FROM students st JOIN schools s ON s.id=st.school_id WHERE s.status='active') students`),
+  query(`SELECT to_char(e.period_month,'YYYY-MM') month,COALESCE(SUM(e.quantity),0)::numeric(14,2) kg
    FROM collection_entries e JOIN schools s ON s.id=e.school_id
-   WHERE e.status='approved' AND s.status='active' AND period_month>=date_trunc('month',CURRENT_DATE)-interval '5 months'
-   GROUP BY period_month ORDER BY period_month`),
+   WHERE e.status='approved' AND s.status='active' AND e.period_month>=date_trunc('month',CURRENT_DATE)-interval '5 months'
+   GROUP BY e.period_month ORDER BY e.period_month`),
   query(`SELECT m.name,COALESCE((SELECT SUM(e.quantity) FROM collection_entries e
     JOIN schools s ON s.id=e.school_id WHERE e.material_code=m.code AND e.status='approved' AND s.status='active'),0)::numeric(14,2) kg
    FROM materials m ORDER BY kg DESC,m.name`),
@@ -756,13 +755,19 @@ app.get('/live',async(req,res,next)=>{try{
   query(`SELECT s.name school,c.name class,m.name material,e.quantity,e.created_at
    FROM collection_entries e JOIN schools s ON s.id=e.school_id
    LEFT JOIN classes c ON c.id=e.class_id JOIN materials m ON m.code=e.material_code
-   WHERE e.status='approved' AND s.status='active' ORDER BY e.created_at DESC LIMIT 8`),
-  query(`SELECT COUNT(*)::int active_count,
-   (SELECT COUNT(*)::int FROM expedition_participants ep JOIN schools s ON s.id=ep.school_id WHERE s.status='active') teams
-   FROM eco_expeditions WHERE active=true AND starts_on<=CURRENT_DATE AND (ends_on IS NULL OR ends_on>=CURRENT_DATE)`)
+   WHERE e.status='approved' AND s.status='active' ORDER BY e.created_at DESC LIMIT 8`)
  ]);
- res.render('live',{title:'ЭКОРАЙОН LIVE',totals:totals.rows[0],trend:trend.rows,materials:materials.rows,leaders:leaders.rows,recent:recent.rows,expeditions:expeditions.rows[0]});
-}catch(e){next(e)}});
+ // Экспедиции — дополнительный модуль. Если миграция ещё не применена,
+ // это не должно блокировать основную панель подтверждённых результатов.
+ let expeditionStats={active_count:0,teams:0};
+ try{
+  const x=await query(`SELECT
+   (SELECT COUNT(*)::int FROM eco_expeditions WHERE active=true AND starts_on<=CURRENT_DATE AND (ends_on IS NULL OR ends_on>=CURRENT_DATE)) active_count,
+   (SELECT COUNT(DISTINCT ep.school_id)::int FROM expedition_participants ep JOIN schools s ON s.id=ep.school_id WHERE s.status='active') teams`);
+  if(x.rows[0])expeditionStats=x.rows[0];
+ }catch(expeditionError){console.warn('LIVE: статистика экспедиций пока недоступна:',expeditionError.message)}
+ res.render('live',{title:'ЭКОРАЙОН LIVE',totals:totals.rows[0],trend:trend.rows,materials:materials.rows,leaders:leaders.rows,recent:recent.rows,expeditions:expeditionStats});
+}catch(e){console.error('LIVE dashboard error:',e);next(e)}});
 /* Экопаспорта классов: публичны только агрегаты, имена учеников не раскрываются. */
 app.get('/class-passports',async(req,res,next)=>{try{
  const r=await query(`SELECT c.id,c.name class_name,s.name school_name,s.id school_id,

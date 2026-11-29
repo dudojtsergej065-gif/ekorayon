@@ -43,6 +43,9 @@
 </aside>
 <script>
 (()=>{const root=document.getElementById('eco-guide');if(!root)return;
+/* Keep the guide outside page sections/footers so fixed positioning is relative to the browser viewport. */
+if(root.parentElement!==document.body)document.body.appendChild(root);
+root.style.setProperty('position','fixed','important');root.style.setProperty('right','22px','important');root.style.setProperty('bottom','22px','important');root.style.setProperty('left','auto','important');root.style.setProperty('top','auto','important');root.style.setProperty('z-index','2147483000','important');root.style.setProperty('transform','none','important');
 const by=root.dataset.lang==='by',role=root.dataset.role,path=location.pathname.replace(/\/$/,'')||'/';
 const T=(ru,be)=>by?be:ru;
 const pages=[

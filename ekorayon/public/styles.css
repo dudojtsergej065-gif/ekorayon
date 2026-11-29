@@ -1069,3 +1069,10 @@ th,td{border-bottom-color:#29483e!important}
 .class-qr-panel span{display:grid;gap:5px;color:#e3f7ed;font-size:13px}
 .class-qr-panel small{color:#9fc4b7;line-height:1.45;font-size:11px}
 @media(max-width:420px){.class-qr-panel img{width:72px;height:72px;flex-basis:72px}}
+
+.container-qr-section{overflow:hidden}
+.container-qr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-top:16px}
+.container-qr-card{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:14px 10px;border:1px solid rgba(133,255,190,.16);border-radius:16px;background:linear-gradient(145deg,rgba(13,54,47,.42),rgba(4,26,34,.5));text-align:center}
+.container-qr-card img{width:112px;height:112px;max-width:100%;padding:6px;border-radius:12px;background:#fff;object-fit:contain}
+.container-qr-card b{color:#e5fff0;font-size:13px;line-height:1.35}
+.container-qr-card small{color:#9fc4b7;font-size:11px}

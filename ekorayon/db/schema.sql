@@ -167,6 +167,10 @@ CREATE TABLE IF NOT EXISTS point_rates (
 INSERT INTO point_rates(material_code,points_per_kg) VALUES
  ('paper',2),('plastic',5),('glass',1),('metal',3),('batteries',8),('electronics',10)
 ON CONFLICT(material_code) DO NOTHING;
+-- Согласовать стартовый тариф пластика с заявкой проекта (2 балла за бумагу, 3 за пластик).
+-- Ручные настройки администратора (updated_by заполнен) не перезаписываются.
+UPDATE point_rates SET points_per_kg=3,updated_at=NOW()
+WHERE material_code='plastic' AND points_per_kg=5 AND updated_by IS NULL;
 CREATE TABLE IF NOT EXISTS point_ledger (
  id BIGSERIAL PRIMARY KEY,
  school_id BIGINT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,

@@ -1076,3 +1076,12 @@ th,td{border-bottom-color:#29483e!important}
 .container-qr-card img{width:112px;height:112px;max-width:100%;padding:6px;border-radius:12px;background:#fff;object-fit:contain}
 .container-qr-card b{color:#e5fff0;font-size:13px;line-height:1.35}
 .container-qr-card small{color:#9fc4b7;font-size:11px}
+
+/* Каталог школьных наград */
+.reward-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:13px;margin:16px 0}
+.reward-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:17px;border:1px solid rgba(133,255,190,.18);border-radius:17px;background:linear-gradient(145deg,rgba(18,69,55,.4),rgba(6,28,36,.58))}
+.reward-card h3{margin:0;color:#e5fff0;font-size:16px}
+.reward-card p{margin:0;color:#a9c8bd;font-size:12px;line-height:1.55;flex:1}
+.reward-card>b{color:#d5ff9b;font-size:14px}
+.reward-icon{font-size:27px}
+.reward-card button:disabled{opacity:.42;cursor:not-allowed}

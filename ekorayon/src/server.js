@@ -604,7 +604,7 @@ app.get('/admin/backup.xlsx',requireMainAdmin,async(req,res,next)=>{try{
  await wb.xlsx.write(res);res.end();
 }catch(e){next(e)}});
 app.get('/admin/reconciliation',requireAdmin,async(req,res,next)=>{try{
- const monthInput=/^\\d{4}-(0[1-9]|1[0-2])$/.test(String(req.query.month||''))?String(req.query.month):new Date().toISOString().slice(0,7);
+ const monthInput=/^\d{4}-(0[1-9]|1[0-2])$/.test(String(req.query.month||''))?String(req.query.month):new Date().toISOString().slice(0,7);
  const period=monthStart(monthInput);
  const [schools,materials,rows]=await Promise.all([
   query("SELECT id,name FROM schools WHERE status='active' ORDER BY name"),
@@ -624,7 +624,7 @@ app.get('/admin/reconciliation',requireAdmin,async(req,res,next)=>{try{
 }catch(e){next(e)}});
 app.post('/admin/reconciliation',requireAdmin,async(req,res,next)=>{try{
  const schoolId=Number(req.body.school_id),materialCode=String(req.body.material_code||''),monthInput=String(req.body.period_month||''),quantity=Number(req.body.confirmed_quantity),recycler=String(req.body.recycler_name||'').trim(),note=String(req.body.note||'').trim();
- if(!Number.isInteger(schoolId)||!/^\\d{4}-(0[1-9]|1[0-2])$/.test(monthInput)||!materialCode||!Number.isFinite(quantity)||quantity<0||quantity>100000000||recycler.length<2||recycler.length>160||note.length>500)return redirectMsg(res,'/admin/reconciliation','Проверьте школу, месяц, материал, вес и название переработчика.');
+ if(!Number.isInteger(schoolId)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthInput)||!materialCode||!Number.isFinite(quantity)||quantity<0||quantity>100000000||recycler.length<2||recycler.length>160||note.length>500)return redirectMsg(res,'/admin/reconciliation','Проверьте школу, месяц, материал, вес и название переработчика.');
  const school=await query("SELECT id FROM schools WHERE id=$1 AND status='active'",[schoolId]);
  const material=await query('SELECT code FROM materials WHERE code=$1',[materialCode]);
  if(!school.rowCount||!material.rowCount)return redirectMsg(res,'/admin/reconciliation','Школа или материал не найдены.');

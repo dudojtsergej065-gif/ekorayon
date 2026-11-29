@@ -806,6 +806,7 @@ app.get('/expeditions',async(req,res,next)=>{try{
    AND e.period_month>=date_trunc('month',x.starts_on)::date
    AND e.period_month<=date_trunc('month',COALESCE(x.ends_on,CURRENT_DATE))::date) progress_kg,
   EXISTS(SELECT 1 FROM expedition_participants p WHERE p.expedition_id=x.id AND p.school_id=$1) joined,
+  (x.starts_on<=CURRENT_DATE AND (x.ends_on IS NULL OR x.ends_on>=CURRENT_DATE)) can_join,
   (SELECT es.status FROM expedition_submissions es WHERE es.expedition_id=x.id AND es.school_id=$1) submission_status
   FROM eco_expeditions x WHERE x.active=true ORDER BY x.starts_on DESC,x.created_at DESC`,[schoolId]);
  res.render('expeditions',{title:'Экологические экспедиции',items:r.rows,adminMode:false,submissions:[]});
@@ -823,6 +824,13 @@ app.get('/admin/expeditions',requireAdmin,async(req,res,next)=>{try{
    ORDER BY CASE WHEN es.status='pending' THEN 0 ELSE 1 END,es.created_at DESC LIMIT 100`)
  ]);
  res.render('expeditions',{title:'Управление экспедициями',items:items.rows,adminMode:true,submissions:submissions.rows});
+}catch(e){next(e)}});
+app.post('/admin/expeditions/:id/status',requireAdmin,async(req,res,next)=>{try{
+ const active=req.body.active==='true';
+ const r=await query('UPDATE eco_expeditions SET active=$1 WHERE id=$2 RETURNING id',[active,req.params.id]);
+ if(!r.rowCount)return redirectMsg(res,'/admin/expeditions','Экспедиция не найдена.');
+ await audit(req.session.user,'change_expedition_status','eco_expeditions',req.params.id,{active});
+ res.redirect('/admin/expeditions?message='+encodeURIComponent(active?'Экспедиция опубликована.':'Экспедиция скрыта.'));
 }catch(e){next(e)}});
 app.post('/admin/expeditions',requireAdmin,async(req,res,next)=>{try{
  const titleRu=String(req.body.title_ru||'').trim(),titleBy=String(req.body.title_by||'').trim();

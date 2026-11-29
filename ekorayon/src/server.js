@@ -802,7 +802,7 @@ app.get('/expeditions',async(req,res,next)=>{try{
   (SELECT COUNT(*)::int FROM expedition_participants p WHERE p.expedition_id=x.id) participant_count,
   (SELECT COALESCE(SUM(e.quantity),0)::numeric(14,2) FROM collection_entries e
    JOIN expedition_participants p ON p.school_id=e.school_id
-   WHERE p.expedition_id=x.id AND e.status='approved'
+   WHERE p.expedition_id=x.id AND e.status='approved' AND e.created_at>=p.joined_at
    AND e.period_month>=date_trunc('month',x.starts_on)::date
    AND e.period_month<=date_trunc('month',COALESCE(x.ends_on,CURRENT_DATE))::date) progress_kg,
   EXISTS(SELECT 1 FROM expedition_participants p WHERE p.expedition_id=x.id AND p.school_id=$1) joined,
@@ -816,7 +816,7 @@ app.get('/admin/expeditions',requireAdmin,async(req,res,next)=>{try{
   query(`SELECT x.*,
    (SELECT COUNT(*)::int FROM expedition_participants p WHERE p.expedition_id=x.id) participant_count,
    (SELECT COALESCE(SUM(e.quantity),0)::numeric(14,2) FROM collection_entries e JOIN expedition_participants p ON p.school_id=e.school_id
-    WHERE p.expedition_id=x.id AND e.status='approved' AND e.period_month>=date_trunc('month',x.starts_on)::date
+    WHERE p.expedition_id=x.id AND e.status='approved' AND e.created_at>=p.joined_at AND e.period_month>=date_trunc('month',x.starts_on)::date
     AND e.period_month<=date_trunc('month',COALESCE(x.ends_on,CURRENT_DATE))::date) progress_kg,
    false joined,NULL::text submission_status FROM eco_expeditions x ORDER BY x.created_at DESC`),
   query(`SELECT es.*,x.title_ru,s.name school_name FROM expedition_submissions es

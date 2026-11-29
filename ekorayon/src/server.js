@@ -603,6 +603,40 @@ app.get('/admin/backup.xlsx',requireMainAdmin,async(req,res,next)=>{try{
  res.setHeader('Content-Disposition',`attachment; filename="ekorayon-backup-${stamp}.xlsx"`);
  await wb.xlsx.write(res);res.end();
 }catch(e){next(e)}});
+app.get('/admin/reconciliation',requireAdmin,async(req,res,next)=>{try{
+ const monthInput=/^\\d{4}-(0[1-9]|1[0-2])$/.test(String(req.query.month||''))?String(req.query.month):new Date().toISOString().slice(0,7);
+ const period=monthStart(monthInput);
+ const [schools,materials,rows]=await Promise.all([
+  query("SELECT id,name FROM schools WHERE status='active' ORDER BY name"),
+  query('SELECT code,name FROM materials ORDER BY name'),
+  query(`SELECT s.id school_id,s.name school_name,m.code material_code,m.name material_name,
+   COALESCE(SUM(e.quantity),0)::numeric(14,2) registered_kg,
+   rc.confirmed_quantity,rc.recycler_name,rc.note,rc.updated_at
+   FROM schools s CROSS JOIN materials m
+   LEFT JOIN collection_entries e ON e.school_id=s.id AND e.material_code=m.code AND e.period_month=$1 AND e.status='approved'
+   LEFT JOIN recycler_confirmations rc ON rc.school_id=s.id AND rc.material_code=m.code AND rc.period_month=$1
+   WHERE s.status='active'
+   GROUP BY s.id,m.code,rc.id
+   HAVING COALESCE(SUM(e.quantity),0)>0 OR rc.id IS NOT NULL
+   ORDER BY s.name,m.name`,[period])
+ ]);
+ res.render('reconciliation',{title:'Сверка с переработчиком',schools:schools.rows,materials:materials.rows,rows:rows.rows,month:monthInput});
+}catch(e){next(e)}});
+app.post('/admin/reconciliation',requireAdmin,async(req,res,next)=>{try{
+ const schoolId=Number(req.body.school_id),materialCode=String(req.body.material_code||''),monthInput=String(req.body.period_month||''),quantity=Number(req.body.confirmed_quantity),recycler=String(req.body.recycler_name||'').trim(),note=String(req.body.note||'').trim();
+ if(!Number.isInteger(schoolId)||!/^\\d{4}-(0[1-9]|1[0-2])$/.test(monthInput)||!materialCode||!Number.isFinite(quantity)||quantity<0||quantity>100000000||recycler.length<2||recycler.length>160||note.length>500)return redirectMsg(res,'/admin/reconciliation','Проверьте школу, месяц, материал, вес и название переработчика.');
+ const school=await query("SELECT id FROM schools WHERE id=$1 AND status='active'",[schoolId]);
+ const material=await query('SELECT code FROM materials WHERE code=$1',[materialCode]);
+ if(!school.rowCount||!material.rowCount)return redirectMsg(res,'/admin/reconciliation','Школа или материал не найдены.');
+ const period=monthStart(monthInput);
+ await query(`INSERT INTO recycler_confirmations(school_id,material_code,period_month,confirmed_quantity,recycler_name,note,created_by)
+ VALUES($1,$2,$3,$4,$5,$6,$7)
+ ON CONFLICT(school_id,material_code,period_month) DO UPDATE SET
+ confirmed_quantity=EXCLUDED.confirmed_quantity,recycler_name=EXCLUDED.recycler_name,note=EXCLUDED.note,created_by=EXCLUDED.created_by,updated_at=NOW()`,
+ [schoolId,materialCode,period,quantity,recycler,note||null,req.session.user.id]);
+ await audit(req.session.user,'save_recycler_confirmation','recycler_confirmations',schoolId,{materialCode,period,quantity,recycler});
+ res.redirect('/admin/reconciliation?month='+encodeURIComponent(monthInput)+'&message='+encodeURIComponent('Фактический вес сохранён. Сверьте расхождение в таблице.'));
+}catch(e){next(e)}});
 app.get('/admin/points',requireAdmin,async(req,res,next)=>{try{const [rates,schools,history]=await Promise.all([query(`SELECT m.code,m.name,COALESCE(r.points_per_kg,0) points_per_kg FROM materials m LEFT JOIN point_rates r ON r.material_code=m.code ORDER BY m.name`),query(`SELECT id,name FROM schools WHERE status='active' ORDER BY name`),query(`SELECT l.*,s.name school_name,u.name actor_name FROM point_ledger l JOIN schools s ON s.id=l.school_id LEFT JOIN users u ON u.id=l.created_by ORDER BY l.created_at DESC LIMIT 60`)]);res.render('admin-points',{title:'Баллы и тарифы',rates:rates.rows,schools:schools.rows,history:history.rows});}catch(e){next(e)}});
 app.post('/admin/points/rates',requireMainAdmin,async(req,res,next)=>{try{for(const code of ['paper','plastic','glass','metal','batteries','electronics']){const value=Number(req.body['rate_'+code]);if(!Number.isFinite(value)||value<0||value>10000)return redirectMsg(res,'/admin/points','Тариф должен быть от 0 до 10000 баллов за кг.');await query(`INSERT INTO point_rates(material_code,points_per_kg,updated_by,updated_at) VALUES($1,$2,$3,NOW()) ON CONFLICT(material_code) DO UPDATE SET points_per_kg=EXCLUDED.points_per_kg,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,[code,value,req.session.user.id]);}await audit(req.session.user,'update_point_rates','point_rates');res.redirect('/admin/points?message='+encodeURIComponent('Тарифы обновлены. Старые начисления не изменяются.'));}catch(e){next(e)}});
 app.post('/admin/points/award',requireMainAdmin,async(req,res,next)=>{try{const schoolId=Number(req.body.school_id),points=Number(req.body.points),reason=String(req.body.reason||'').trim();if(!Number.isInteger(schoolId)||!Number.isFinite(points)||points===0||Math.abs(points)>100000||reason.length<4||reason.length>500)return redirectMsg(res,'/admin/points','Укажите школу, количество баллов и причину.');const s=await query(`SELECT id FROM schools WHERE id=$1 AND status='active'`,[schoolId]);if(!s.rowCount)return redirectMsg(res,'/admin/points','Школа не найдена.');await query(`INSERT INTO point_ledger(school_id,kind,points,reason,created_by) VALUES($1,'event',$2,$3,$4)`,[schoolId,points,reason,req.session.user.id]);await audit(req.session.user,'manual_points_award','point_ledger',schoolId,{points,reason});await notify({schoolId,title:'Изменение мотивационных баллов',body:'Администрация внесла изменение в ваш баланс. Подробности доступны в кабинете школы.'});res.redirect('/admin/points?message='+encodeURIComponent('Баллы добавлены в историю.'));}catch(e){next(e)}});

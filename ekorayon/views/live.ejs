@@ -1,0 +1,21 @@
+<%- include('partials/header') %>
+<section class="live-hero">
+ <div class="live-hero-copy"><span class="eyebrow"><i class="live-dot"></i> ОТКРЫТАЯ ПАНЕЛЬ РАЙОНА</span><h1>ЭКОРАЙОН <em>LIVE</em></h1><p>Живая картина экологической работы школ. Здесь отображаются подтверждённые результаты, а не предварительные заявки.</p><div class="live-updated">● ДАННЫЕ ПЛАТФОРМЫ · ОБНОВЛЯЮТСЯ ПРИ ОТКРЫТИИ СТРАНИЦЫ</div></div>
+ <div class="live-orb"><span>🌍</span><i></i><b>LIVE</b></div>
+</section>
+<section class="live-metrics">
+ <article><span>♻️</span><small>Подтверждённое вторсырьё</small><strong><%= Number(totals.total_kg).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> <i>кг</i></strong></article>
+ <article><span>🏫</span><small>Активные школы</small><strong><%= totals.schools %></strong></article>
+ <article><span>⚡</span><small>Активные классы</small><strong><%= totals.classes %></strong></article>
+ <article><span>👥</span><small>Ученики в реестрах</small><strong><%= totals.students %></strong></article>
+</section>
+<section class="live-columns">
+ <article class="panel live-panel"><div class="section-head"><div><span class="eyebrow">ДИНАМИКА</span><h2>📈 Результаты по месяцам</h2></div><span class="live-tag">6 МЕСЯЦЕВ</span></div>
+ <% const maxKg=Math.max(1,...trend.map(x=>Number(x.kg))); %><div class="live-bars"><% trend.forEach(x=>{ const h=Math.max(5,Math.round(Number(x.kg)/maxKg*100)); %><div class="live-bar-item"><b><%= Number(x.kg).toLocaleString('ru-RU',{maximumFractionDigits:1}) %></b><div class="live-bar-track"><i style="height:<%= h %>%"></i></div><small><%= x.month %></small></div><% }) %><% if(!trend.length){ %><p class="muted">Пока нет подтверждённых данных для графика.</p><% } %></div>
+ </article>
+ <article class="panel live-panel"><span class="eyebrow">СТРУКТУРА СБОРА</span><h2>♻️ Материалы</h2><div class="live-materials"><% materials.forEach(m=>{ %><div><span><%= m.name %></span><b><%= Number(m.kg).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> кг</b></div><% }) %></div></article>
+</section>
+<section class="panel live-leaders"><div class="section-head"><div><span class="eyebrow">КОМАНДНЫЙ РЕЗУЛЬТАТ</span><h2>🏆 Лидеры района</h2></div><a href="/ratings" class="btn small ghost">Все рейтинги ↗</a></div><div class="live-leader-grid"><% leaders.forEach((s,i)=>{ %><article><span class="live-rank"><%= i+1 %></span><div><b><%= s.name %></b><small>Подтверждённый вклад школы</small></div><strong><%= Number(s.kg).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> кг</strong></article><% }) %><% if(!leaders.length){ %><p class="muted">Рейтинг появится после первых подтверждённых результатов.</p><% } %></div></section>
+<section class="live-columns"><article class="panel live-panel"><span class="eyebrow">ПОСЛЕДНИЕ РЕЗУЛЬТАТЫ</span><h2>⚡ Лента событий</h2><div class="live-feed"><% recent.forEach(e=>{ %><div><span>♻️</span><p><b><%= e.school %></b><small><%= e.class||'Общий сбор' %> · <%= e.material %> · <%= Number(e.quantity).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> кг</small></p><time><%= new Date(e.created_at).toLocaleDateString('ru-RU') %></time></div><% }) %><% if(!recent.length){ %><p class="muted">Подтверждённые события появятся здесь.</p><% } %></div></article>
+<article class="panel live-panel live-expedition-teaser"><span class="eyebrow">КОМАНДНАЯ РАБОТА</span><h2>🧭 Экспедиции района</h2><strong><%= expeditions.active_count %></strong><p>Активных экспедиций</p><b><%= expeditions.teams %> участий школ</b><a class="btn primary" href="/expeditions">Открыть экспедиции ↗</a></article></section>
+<%- include('partials/footer') %>

@@ -747,10 +747,9 @@ app.get('/live',async(req,res,next)=>{try{
    FROM collection_entries e JOIN schools s ON s.id=e.school_id
    WHERE e.status='approved' AND s.status='active' AND period_month>=date_trunc('month',CURRENT_DATE)-interval '5 months'
    GROUP BY period_month ORDER BY period_month`),
-  query(`SELECT m.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) kg
-   FROM materials m LEFT JOIN collection_entries e ON e.material_code=m.code AND e.status='approved'
-   LEFT JOIN schools s ON s.id=e.school_id AND s.status='active'
-   GROUP BY m.code,m.name ORDER BY kg DESC,m.name`),
+  query(`SELECT m.name,COALESCE((SELECT SUM(e.quantity) FROM collection_entries e
+    JOIN schools s ON s.id=e.school_id WHERE e.material_code=m.code AND e.status='approved' AND s.status='active'),0)::numeric(14,2) kg
+   FROM materials m ORDER BY kg DESC,m.name`),
   query(`SELECT s.id,s.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) kg
    FROM schools s LEFT JOIN collection_entries e ON e.school_id=s.id AND e.status='approved'
    WHERE s.status='active' GROUP BY s.id ORDER BY kg DESC,s.name LIMIT 5`),
@@ -767,14 +766,12 @@ app.get('/live',async(req,res,next)=>{try{
 /* Экопаспорта классов: публичны только агрегаты, имена учеников не раскрываются. */
 app.get('/class-passports',async(req,res,next)=>{try{
  const r=await query(`SELECT c.id,c.name class_name,s.name school_name,s.id school_id,
-  COUNT(DISTINCT st.id)::int roster_count,
-  COALESCE(SUM(DISTINCT e.quantity),0)::numeric(14,2) approved_kg,
-  COUNT(DISTINCT e.id)::int approved_entries
+  (SELECT COUNT(*)::int FROM students st WHERE st.class_id=c.id) roster_count,
+  COALESCE((SELECT SUM(e.quantity) FROM collection_entries e WHERE e.class_id=c.id AND e.status='approved'),0)::numeric(14,2) approved_kg,
+  (SELECT COUNT(*)::int FROM collection_entries e WHERE e.class_id=c.id AND e.status='approved') approved_entries
   FROM classes c JOIN schools s ON s.id=c.school_id
-  LEFT JOIN students st ON st.class_id=c.id
-  LEFT JOIN collection_entries e ON e.class_id=c.id AND e.status='approved'
   WHERE c.active=true AND s.status='active'
-  GROUP BY c.id,s.id ORDER BY approved_kg DESC,s.name,c.name`);
+  ORDER BY approved_kg DESC,s.name,c.name`);
  res.render('class-passports',{title:'Экопаспорта классов',classes:r.rows});
 }catch(e){next(e)}});
 app.get('/class-passports/:id',async(req,res,next)=>{try{

@@ -379,7 +379,21 @@ app.get('/news/:id',async(req,res,next)=>{try{const r=await query(`SELECT n.*,s.
 
 // Login, registration request, feedback
 app.get('/login',(req,res)=>res.render('login',{title:'Вход'}));
-app.post('/login',loginLimiter,async(req,res,next)=>{try{const {email,password}=req.body;const r=await query('SELECT u.*,s.name school_name FROM users u LEFT JOIN schools s ON s.id=u.school_id WHERE lower(email)=lower($1)',[email||'']);const u=r.rows[0];if(!u||!u.active||!(await bcrypt.compare(password||'',u.password_hash)))return res.status(401).render('login',{title:'Вход',error:'Неверный логин или пароль.'});req.session.user={id:u.id,name:u.name,email:u.email,role:u.role,school_id:u.school_id,school_name:u.school_name};await audit(u,'login');const returnTo=req.session.returnTo;delete req.session.returnTo;const safeReturnTo=typeof returnTo==='string'&&returnTo.startsWith('/')&&!returnTo.startsWith('//')?returnTo:'/dashboard';res.redirect(safeReturnTo);}catch(e){next(e)}});
+app.post('/login',loginLimiter,async(req,res,next)=>{try{
+ const {email,password}=req.body;
+ const r=await query('SELECT u.*,s.name school_name FROM users u LEFT JOIN schools s ON s.id=u.school_id WHERE lower(email)=lower($1)',[String(email||'').trim()]);
+ const u=r.rows[0];
+ if(!u||!u.active||!(await bcrypt.compare(String(password||''),u.password_hash)))return res.status(401).render('login',{title:'Вход',error:'Неверный логин или пароль.'});
+ const authenticatedUser={id:u.id,name:u.name,email:u.email,role:u.role,school_id:u.school_id,school_name:u.school_name};
+ const returnTo=req.session.returnTo;
+ const safeReturnTo=typeof returnTo==='string'&&returnTo.startsWith('/')&&!returnTo.startsWith('//')?returnTo:'/dashboard';
+ // Rotate the session identifier after authentication to prevent session fixation.
+ await new Promise((resolve,reject)=>req.session.regenerate(error=>error?reject(error):resolve()));
+ req.session.user=authenticatedUser;
+ await new Promise((resolve,reject)=>req.session.save(error=>error?reject(error):resolve()));
+ await audit(authenticatedUser,'login');
+ res.redirect(safeReturnTo);
+}catch(e){next(e)}});
 app.post('/logout',requireAuth,async(req,res)=>{await audit(req.session.user,'logout');req.session.destroy(()=>res.redirect('/'));});
 app.get('/register-school',(req,res)=>{const x=2+Math.floor(Math.random()*8),y=1+Math.floor(Math.random()*8);req.session.captchaAnswer=x+y;res.locals.captchaQuestion=`Сколько будет ${x} + ${y}?`;res.render('register',{title:'Заявка на регистрацию школы'});});
 app.post('/register-school',loginLimiter,async(req,res,next)=>{try{const {name,address,locality,director,contact,answer}=req.body;if(!name||!contact||!(await verifyCaptcha(req)))return res.status(400).render('register',{title:'Заявка на регистрацию школы',error:'Заполните обязательные поля и правильно ответьте на проверочный вопрос.'});req.session.captchaAnswer=null;await query(`INSERT INTO feedback(name,contact,subject,message) VALUES($1,$2,'Заявка на регистрацию школы',$3)`,[director||name,contact,`Школа: ${name}\nАдрес: ${address||''}\nНаселённый пункт: ${locality||''}\nДиректор: ${director||''}`]);res.render('register',{title:'Заявка отправлена',success:'Заявка отправлена администрации. После проверки с вами свяжутся.'});}catch(e){next(e)}});

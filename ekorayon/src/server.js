@@ -59,7 +59,7 @@ async function awardEligibleAchievements(schoolId){
  const metrics=await query(`SELECT
   (SELECT COALESCE(SUM(quantity),0) FROM collection_entries WHERE school_id=$1 AND status='approved') kg,
   (SELECT COALESCE(SUM(points),0) FROM point_ledger WHERE school_id=$1) points,
-  (SELECT COUNT(*) FROM mission_submissions WHERE school_id=$1 AND status='approved') missions`,[schoolId]);
+  ((SELECT COUNT(*) FROM mission_submissions WHERE school_id=$1 AND status='approved')+(SELECT COUNT(*) FROM expedition_submissions WHERE school_id=$1 AND status='approved')) missions`,[schoolId]);
  const v=metrics.rows[0];
  const gained=await query(`INSERT INTO school_achievements(school_id,achievement_id)
   SELECT $1,id FROM eco_achievements

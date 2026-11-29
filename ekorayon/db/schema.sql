@@ -279,3 +279,20 @@ INSERT INTO eco_achievements(code,title_ru,title_by,description_ru,description_b
  ('mission-hero','Герой миссий','Герой місій','Выполнено 5 экозаданий','Выканана 5 эказаданняў','🚀',0,0,5),
  ('legend-of-green','Легенда зелёного мира','Легенда зялёнага свету','Набрано 500 мотивационных баллов','Набрана 500 матывацыйных балаў','🌟',0,500,0)
 ON CONFLICT(code) DO NOTHING;
+
+
+-- Сверка школьных записей с фактическим весом от переработчика.
+CREATE TABLE IF NOT EXISTS recycler_confirmations (
+ id BIGSERIAL PRIMARY KEY,
+ school_id BIGINT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+ material_code TEXT NOT NULL REFERENCES materials(code),
+ period_month DATE NOT NULL,
+ confirmed_quantity NUMERIC(12,2) NOT NULL CHECK (confirmed_quantity >= 0),
+ recycler_name TEXT NOT NULL,
+ note TEXT,
+ created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ UNIQUE (school_id,material_code,period_month)
+);
+CREATE INDEX IF NOT EXISTS idx_recycler_confirmations_month ON recycler_confirmations(period_month,school_id);
+

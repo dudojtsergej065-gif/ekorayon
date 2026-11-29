@@ -11,11 +11,11 @@
 .eco-bot-body{width:38px;height:24px;margin-top:3px;border:2px solid #74e9a1;border-radius:10px;background:linear-gradient(145deg,#1d7148,#0b3525);position:relative}
 .eco-bot-body:before,.eco-bot-body:after{content:"";position:absolute;top:6px;width:7px;height:12px;border-radius:5px;background:#71eaa0}
 .eco-bot-body:before{left:-7px}.eco-bot-body:after{right:-7px}
-.eco-guide-bubble{pointer-events:auto;max-width:min(275px,calc(100vw - 38px));padding:11px 14px;border:1px solid #65e9a177;border-radius:16px 16px 4px 16px;background:linear-gradient(145deg,#123b2bfa,#081b13fa);box-shadow:0 10px 34px #0008,0 0 22px #35ef8b22;font-size:12px;line-height:1.45;color:#dfffea;position:relative}
+.eco-guide-bubble{display:none!important;pointer-events:auto;max-width:min(275px,calc(100vw - 38px));padding:11px 14px;border:1px solid #65e9a177;border-radius:16px 16px 4px 16px;background:linear-gradient(145deg,#123b2bfa,#081b13fa);box-shadow:0 10px 34px #0008,0 0 22px #35ef8b22;font-size:12px;line-height:1.45;color:#dfffea;position:relative}
 .eco-guide-bubble strong{display:block;color:#9bffc0;font-size:11px;letter-spacing:.08em;margin-bottom:3px}
 .eco-guide-bubble span{display:block}
 @keyframes ecoBotFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-#eco-guide-toggle:after{content:"";position:absolute;inset:1px;border:1px solid #65f6a044;border-radius:26px;animation:ecoGuidePulse 2.8s infinite;pointer-events:none}
+#eco-guide-toggle:before{content:"ЭКОГИД";position:absolute;bottom:1px;left:0;right:0;text-align:center;font-size:9px;font-weight:800;letter-spacing:.12em;color:#aaffc8;text-shadow:0 0 9px #42f58b99;pointer-events:none}\n#eco-guide-toggle:after{content:"";position:absolute;inset:1px;border:1px solid #65f6a044;border-radius:26px;animation:ecoGuidePulse 2.8s infinite;pointer-events:none}
 #eco-guide-panel{pointer-events:auto;width:min(340px,calc(100vw - 28px));margin-bottom:12px;border:1px solid #4edb9566;border-radius:22px;background:linear-gradient(155deg,#102b22f5,#071710f7);box-shadow:0 20px 70px #000b,0 0 35px #31e88b22;overflow:hidden;backdrop-filter:blur(18px);transform-origin:bottom right;animation:ecoGuideIn .22s ease-out}
 #eco-guide-panel[hidden]{display:none}
 .eco-guide-head{display:flex;align-items:center;gap:11px;padding:15px 16px;background:linear-gradient(100deg,#174a34,#102b22);border-bottom:1px solid #55d99533}
@@ -30,7 +30,7 @@
 .eco-guide-extra{display:none;margin-top:11px;padding-top:11px;border-top:1px solid #ffffff1a;font-size:12px;line-height:1.55;color:#c4dfce}.eco-guide-extra.is-open{display:block}
 @keyframes ecoGuidePulse{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.09);opacity:.15}}
 @keyframes ecoGuideIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
-@media(max-width:600px){#eco-guide{right:9px;top:10px;bottom:auto;gap:6px}.eco-guide-bubble{max-width:215px;padding:9px 11px;font-size:11px}#eco-guide-toggle{width:68px;height:78px}.eco-bot-art{transform:scale(.88)}#eco-guide-panel{width:min(330px,calc(100vw - 26px))}}
+@media(max-width:600px){#eco-guide{right:9px;top:10px;bottom:auto;gap:6px}.eco-guide-bubble{display:none!important}#eco-guide-toggle{width:68px;height:82px}.eco-bot-art{transform:scale(.82);margin-bottom:10px}#eco-guide-panel{width:min(330px,calc(100vw - 26px))}}
 @media(prefers-reduced-motion:reduce){#eco-guide-toggle:after,#eco-guide-toggle{animation:none}#eco-guide-panel{animation:none}}
 </style>
 <aside id="eco-guide" data-role="<%= user ? user.role : 'guest' %>" data-lang="<%= lang || 'ru' %>" aria-label="ЭКОГИД">

@@ -1184,8 +1184,8 @@ body:after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opaci
 .topbar,.container,.footer{position:relative;z-index:1}
 .container{animation:eco-page-arrive .75s var(--eco-motion-ease) both}
 @keyframes eco-page-arrive{from{opacity:.55;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-.topbar{overflow:visible}
-.topbar:before{content:"";position:absolute;z-index:-1;left:-35%;top:0;width:30%;height:100%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(158,255,194,.10),rgba(115,225,255,.07),transparent);transform:skewX(-18deg);animation:eco-header-sweep 12s ease-in-out infinite}
+.topbar{overflow:visible}.topbar>*{position:relative;z-index:1}
+.topbar:before{content:"";position:absolute;z-index:0;left:-35%;top:0;width:30%;height:100%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(158,255,194,.10),rgba(115,225,255,.07),transparent);transform:skewX(-18deg);animation:eco-header-sweep 12s ease-in-out infinite}
 @keyframes eco-header-sweep{0%,55%{left:-35%;opacity:0}65%{opacity:1}100%{left:115%;opacity:0}}
 .brand-mark{animation:eco-brand-breathe 5s ease-in-out infinite}
 @keyframes eco-brand-breathe{0%,100%{box-shadow:0 0 0 5px rgba(122,255,174,.06),0 0 18px rgba(96,255,166,.14)}50%{box-shadow:0 0 0 8px rgba(122,255,174,.025),0 0 30px rgba(96,255,166,.3)}}

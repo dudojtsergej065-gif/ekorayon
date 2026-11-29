@@ -1174,3 +1174,37 @@ th,td{border-bottom-color:#29483e!important}
 @media(max-width:760px){.home-choice-options{grid-template-columns:1fr}.home-choice-options button{min-height:75px}.home-choice-head{align-items:flex-start}.home-choice-emblem{flex-basis:70px;width:70px;height:70px}.home-choice-emblem span{font-size:28px}}
 @media(max-width:520px){.home-choice-lab{margin:34px 0;padding:20px 15px;border-radius:21px}.home-choice-head{gap:10px}.home-choice-emblem{display:none}.home-choice-game{padding:15px}.home-choice-controls{align-items:flex-start;flex-direction:column}.home-choice-controls button{align-self:flex-start}}
 @media(prefers-reduced-motion:reduce){.home-choice-progress i,.home-choice-options button,.home-choice-controls button{transition:none}}
+
+
+/* ЭКОРАЙОН — MAXIMUM MOTION EXPERIENCE */
+:root{--eco-motion-ease:cubic-bezier(.2,.8,.2,1)}
+html{scroll-behavior:smooth}
+body{isolation:isolate}
+body:after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.22;background:radial-gradient(420px circle at var(--eco-pointer-x,50%) var(--eco-pointer-y,35%),rgba(91,255,177,.13),transparent 72%);transition:opacity .35s ease}
+.topbar,.container,.footer{position:relative;z-index:1}
+.container{animation:eco-page-arrive .75s var(--eco-motion-ease) both}
+@keyframes eco-page-arrive{from{opacity:.55;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.topbar{overflow:visible}
+.topbar:before{content:"";position:absolute;z-index:-1;left:-35%;top:0;width:30%;height:100%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(158,255,194,.10),rgba(115,225,255,.07),transparent);transform:skewX(-18deg);animation:eco-header-sweep 12s ease-in-out infinite}
+@keyframes eco-header-sweep{0%,55%{left:-35%;opacity:0}65%{opacity:1}100%{left:115%;opacity:0}}
+.brand-mark{animation:eco-brand-breathe 5s ease-in-out infinite}
+@keyframes eco-brand-breathe{0%,100%{box-shadow:0 0 0 5px rgba(122,255,174,.06),0 0 18px rgba(96,255,166,.14)}50%{box-shadow:0 0 0 8px rgba(122,255,174,.025),0 0 30px rgba(96,255,166,.3)}}
+.nav-main>a,.nav-more>summary,.top-actions .lang,.login-link{transition:transform .24s var(--eco-motion-ease),background .24s,border-color .24s,box-shadow .24s,color .24s}
+.nav-main>a:hover,.nav-more>summary:hover,.top-actions .lang:hover{transform:translateY(-3px) scale(1.025)}
+.login-link:hover{transform:translateY(-3px) scale(1.035);box-shadow:0 0 0 4px rgba(198,246,146,.09),0 10px 28px rgba(108,255,165,.2)}
+.btn,.login-link,.city-music-toggle,.city-event-btn,.city-turn-btn,.builder-actions button{overflow:hidden}
+.btn:after,.login-link:after{content:"";position:absolute;top:-40%;left:-70%;width:45%;height:180%;pointer-events:none;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);transition:left .55s var(--eco-motion-ease)}
+.btn:hover:after,.login-link:hover:after{left:130%}
+.stat,.leader-card,.news-card,.school-card,.material-card,.panel,.quote-card,.result,.report-card,.reward-card,.class-passport-card,.expedition-card{transition:transform .32s var(--eco-motion-ease),box-shadow .32s,border-color .32s,background .32s}
+.stat:hover,.leader-card:hover,.news-card:hover,.school-card:hover,.material-card:hover,.result:hover,.report-card:hover,.reward-card:hover,.class-passport-card:hover,.expedition-card:hover{transform:translateY(-6px) scale(1.012)}
+.section-head h2,.page-head h1{animation:eco-title-arrive .7s var(--eco-motion-ease) both}
+@keyframes eco-title-arrive{from{opacity:0;transform:translateX(-12px);filter:blur(4px)}to{opacity:1;transform:translateX(0);filter:blur(0)}}
+.eco-bg-orb{will-change:transform;filter:blur(1px)}
+.eco-dust{box-shadow:0 0 12px rgba(120,255,180,.55)}
+#eco-motion-layer:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(rgba(126,255,182,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(126,255,182,.07) 1px,transparent 1px);background-size:92px 92px;mask-image:linear-gradient(to bottom,transparent,#000 20%,#000 82%,transparent);animation:eco-grid-drift 65s linear infinite}
+.eco-spark{position:absolute;left:var(--spark-x);top:var(--spark-y);width:var(--spark-size);height:var(--spark-size);border-radius:50%;background:#c9ffd9;box-shadow:0 0 9px 2px rgba(122,255,178,.45);opacity:0;animation:eco-spark-twinkle var(--spark-duration) ease-in-out var(--spark-delay) infinite}
+@keyframes eco-spark-twinkle{0%,100%{opacity:0;transform:scale(.4)}45%{opacity:var(--spark-alpha);transform:scale(1.4)}65%{opacity:.2;transform:scale(.7)}}
+body.eco-pointer-active:after{opacity:.65}
+@media(hover:hover) and (pointer:fine){.hero,.live-hero,.expedition-hero,.future-hero,.arena-quiz,.home-choice-lab{transition:box-shadow .35s ease,border-color .35s ease}.hero:hover,.live-hero:hover,.expedition-hero:hover,.future-hero:hover,.arena-quiz:hover,.home-choice-lab:hover{box-shadow:0 28px 80px rgba(35,210,130,.13)}}
+@media(max-width:700px){body:after{display:none}.container{animation-duration:.45s}#eco-motion-layer:after{opacity:.08}.stat:hover,.leader-card:hover,.news-card:hover,.school-card:hover,.material-card:hover{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}body:after,.topbar:before{display:none!important}.container{animation:none!important}.brand-mark{animation:none!important}.eco-spark{display:none!important}.btn:after,.login-link:after{display:none!important}.stat,.leader-card,.news-card,.school-card,.material-card,.panel,.quote-card,.result,.report-card,.reward-card,.class-passport-card,.expedition-card{transition:none!important}}

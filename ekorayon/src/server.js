@@ -428,12 +428,13 @@ app.post('/school/classes/:id/students/import',requireSchool,(req,res,next)=>{ro
  if(!String(req.file.originalname||'').toLowerCase().endsWith('.xlsx'))return redirectMsg(res,'/school-panel','Поддерживается книга Excel .xlsx.');
  const wb=new ExcelJS.Workbook();await wb.xlsx.load(req.file.buffer);
  const ws=wb.worksheets[0];if(!ws)return redirectMsg(res,'/school-panel','В файле нет листа с учениками.');
+ if(ws.rowCount>501)return redirectMsg(res,'/school-panel','В одном файле можно загрузить не более 500 строк учеников.');
  const header=ws.getRow(1);let nameCol=0;
  header.eachCell((cell,col)=>{if(/фио|фамил|ученик|имя/i.test(String(cell.text||''))&&!nameCol)nameCol=col;});
  if(!nameCol)nameCol=1;
  const names=[],seen=new Set();let invalid=0,duplicates=0;
  for(let rowNo=2;rowNo<=ws.rowCount;rowNo++){
-  const raw=String(ws.getRow(rowNo).getCell(nameCol).text||'').replace(/[\\u0000-\\u001f]/g,' ').replace(/\\s+/g,' ').trim();
+  const raw=String(ws.getRow(rowNo).getCell(nameCol).text||'').replace(/[\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim();
   if(!raw)continue;
   if(raw.length<3||raw.length>120){invalid++;continue;}
   const normalized=raw.toLocaleLowerCase('ru-RU');
@@ -450,9 +451,11 @@ app.post('/school/classes/:id/students/import',requireSchool,(req,res,next)=>{ro
  }
  await client.query('UPDATE classes SET students=(SELECT COUNT(*)::int FROM students WHERE class_id=$1) WHERE id=$1',[classId]);
  await client.query('UPDATE schools SET students=(SELECT COALESCE(SUM(students),0)::int FROM classes WHERE school_id=$1 AND active=true) WHERE id=$1',[schoolId]);
+ const rosterTotal=await client.query('SELECT COUNT(*)::int AS count FROM students WHERE class_id=$1',[classId]);
  await client.query('COMMIT');
  await audit(req.session.user,'import_students','students',classId,{added,duplicates,invalid});
- res.redirect('/school-panel?message='+encodeURIComponent(`Класс ${c.rows[0].name}: добавлено ${added}, пропущено ${duplicates+invalid+(names.length-added-duplicates)}. Всего в списке: ${names.length-duplicates-invalid}.`));
+ const skipped=duplicates+invalid+(names.length-added);
+ res.redirect('/school-panel?message='+encodeURIComponent(`Класс ${c.rows[0].name}: добавлено ${added}, пропущено ${skipped}. Всего в списке: ${rosterTotal.rows[0].count}.`));
 }catch(e){if(client)try{await client.query('ROLLBACK')}catch{};next(e)}finally{if(client)client.release();}});
 
 app.post('/school/support',requireSchool,async(req,res,next)=>{try{await query('INSERT INTO support_tickets(school_id,user_id,subject,message) VALUES($1,$2,$3,$4)',[req.session.user.school_id,req.session.user.id,req.body.subject,req.body.message]);res.redirect('/school-panel?message='+encodeURIComponent('Обращение в поддержку отправлено.'));}catch(e){next(e)}});

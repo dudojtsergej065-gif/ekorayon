@@ -16,7 +16,7 @@
 .eco-guide-bubble span{display:block}
 @keyframes ecoBotFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 #eco-guide-toggle:after{content:"";position:absolute;inset:1px;border:1px solid #65f6a044;border-radius:26px;animation:ecoGuidePulse 2.8s infinite;pointer-events:none}
-#eco-guide-panel{width:min(340px,calc(100vw - 28px));margin-bottom:12px;border:1px solid #4edb9566;border-radius:22px;background:linear-gradient(155deg,#102b22f5,#071710f7);box-shadow:0 20px 70px #000b,0 0 35px #31e88b22;overflow:hidden;backdrop-filter:blur(18px);transform-origin:bottom right;animation:ecoGuideIn .22s ease-out}
+#eco-guide-panel{pointer-events:auto;width:min(340px,calc(100vw - 28px));margin-bottom:12px;border:1px solid #4edb9566;border-radius:22px;background:linear-gradient(155deg,#102b22f5,#071710f7);box-shadow:0 20px 70px #000b,0 0 35px #31e88b22;overflow:hidden;backdrop-filter:blur(18px);transform-origin:bottom right;animation:ecoGuideIn .22s ease-out}
 #eco-guide-panel[hidden]{display:none}
 .eco-guide-head{display:flex;align-items:center;gap:11px;padding:15px 16px;background:linear-gradient(100deg,#174a34,#102b22);border-bottom:1px solid #55d99533}
 .eco-guide-avatar{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#b8ffd51b;border:1px solid #8cffbb55;font-size:24px}
@@ -45,7 +45,7 @@
 (()=>{const root=document.getElementById('eco-guide');if(!root)return;
 /* Keep the guide outside page sections/footers so fixed positioning is relative to the browser viewport. */
 if(root.parentElement!==document.body)document.body.appendChild(root);
-root.style.setProperty('position','fixed','important');root.style.setProperty('right','22px','important');root.style.setProperty('top','22px','important');root.style.setProperty('bottom','auto','important');root.style.setProperty('left','auto','important');root.style.setProperty('top','auto','important');root.style.setProperty('z-index','2147483000','important');root.style.setProperty('transform','none','important');
+root.style.setProperty('position','fixed','important');root.style.setProperty('right','22px','important');root.style.setProperty('top','22px','important');root.style.setProperty('bottom','auto','important');root.style.setProperty('left','auto','important');root.style.setProperty('z-index','2147483000','important');root.style.setProperty('transform','none','important');
 const by=root.dataset.lang==='by',role=root.dataset.role,path=location.pathname.replace(/\/$/,'')||'/';
 const T=(ru,be)=>by?be:ru;
 const pages=[

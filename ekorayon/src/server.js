@@ -399,7 +399,7 @@ app.post('/school/classes/:id/students',requireSchool,async(req,res,next)=>{try{
 app.get('/school/classes/:id/qr.png',requireSchool,async(req,res,next)=>{try{
  const c=await query('SELECT id FROM classes WHERE id=$1 AND school_id=$2 AND active=true',[req.params.id,req.session.user.school_id]);
  if(!c.rowCount)return res.sendStatus(404);
- const base=(process.env.APP_URL||`${req.protocol}://${req.get('host')}`).replace(/\\/$/,'');
+ const base=(process.env.APP_URL||`${req.protocol}://${req.get('host')}`).replace(/\/$/,'');
  const target=`${base}/entries/new?class_id=${c.rows[0].id}`;
  const png=await QRCode.toBuffer(target,{type:'png',width:360,margin:2,errorCorrectionLevel:'M'});
  res.setHeader('Content-Type','image/png');res.setHeader('Cache-Control','private, no-store');res.send(png);

@@ -1085,3 +1085,57 @@ th,td{border-bottom-color:#29483e!important}
 .reward-card>b{color:#d5ff9b;font-size:14px}
 .reward-icon{font-size:27px}
 .reward-card button:disabled{opacity:.42;cursor:not-allowed}
+
+
+/* ЭКОРАЙОН LIVE — открытая цифровая панель */
+.live-hero,.expedition-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:28px;overflow:hidden;padding:clamp(24px,5vw,52px);margin:22px 0;border:1px solid rgba(104,255,177,.2);border-radius:26px;background:radial-gradient(circle at 82% 45%,rgba(25,190,126,.19),transparent 30%),linear-gradient(125deg,#071d22,#0b352d 58%,#102b35);box-shadow:0 24px 70px rgba(0,0,0,.2)}
+.live-hero-copy,.expedition-hero>div:first-child{position:relative;z-index:1;max-width:680px}
+.live-hero h1,.expedition-hero h1{margin:12px 0;font-size:clamp(34px,6vw,66px);line-height:.98;letter-spacing:-.055em;color:#effff5}
+.live-hero h1 em,.expedition-hero h1 em{font-style:normal;color:#7bf0ae;text-shadow:0 0 28px rgba(88,255,167,.25)}
+.live-hero p,.expedition-hero p{max-width:620px;color:#b3d2c5;line-height:1.7}
+.live-updated{margin-top:22px;color:#7be6aa;font-size:10px;font-weight:800;letter-spacing:.13em}
+.live-orb,.expedition-planet{position:relative;display:grid;place-items:center;flex:0 0 clamp(130px,22vw,230px);aspect-ratio:1;border:1px solid rgba(123,240,174,.3);border-radius:50%;background:radial-gradient(circle at 40% 35%,rgba(88,240,163,.25),rgba(6,42,38,.3) 56%,rgba(3,18,26,.8));box-shadow:0 0 65px rgba(46,235,142,.15),inset 0 0 35px rgba(96,255,176,.12);font-size:clamp(60px,10vw,112px);animation:liveFloat 5s ease-in-out infinite}
+.live-orb i{position:absolute;inset:10%;border:1px solid rgba(123,240,174,.3);border-radius:50%;transform:rotateX(68deg) rotate(-25deg)}
+.live-orb b{position:absolute;right:4%;bottom:16%;padding:6px 10px;border:1px solid rgba(123,240,174,.35);border-radius:99px;background:#0b352d;color:#8effb7;font-size:10px;letter-spacing:.15em}
+.live-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0}
+.live-metrics article{display:grid;gap:8px;min-width:0;padding:19px;border:1px solid rgba(129,255,187,.14);border-radius:18px;background:linear-gradient(145deg,rgba(17,63,52,.62),rgba(5,25,34,.78))}
+.live-metrics article>span{font-size:24px}.live-metrics small{color:#a7c7b9;font-size:12px}.live-metrics strong{color:#e9fff0;font-size:clamp(22px,3vw,34px);line-height:1.1;overflow-wrap:anywhere}.live-metrics strong i{font-size:13px;color:#8ce5b0;font-style:normal}
+.live-columns{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,.7fr);gap:16px;margin:16px 0}
+.live-panel{min-width:0;overflow:hidden}.live-tag{padding:6px 9px;border:1px solid rgba(123,240,174,.2);border-radius:99px;color:#9cf3bd;font-size:10px;font-weight:800}
+.live-bars{display:flex;align-items:stretch;gap:clamp(7px,2vw,16px);min-height:190px;padding:20px 4px 4px}
+.live-bar-item{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.live-bar-item>b{color:#dfffea;font-size:11px}.live-bar-item small{color:#91b6a7;font-size:10px}
+.live-bar-track{display:flex;align-items:flex-end;justify-content:center;width:min(100%,42px);height:125px;overflow:hidden;border-radius:10px;background:rgba(104,255,177,.07)}
+.live-bar-track i{display:block;width:100%;min-height:5px;border-radius:9px 9px 3px 3px;background:linear-gradient(0deg,#168b63,#8df6b3);box-shadow:0 0 18px rgba(89,255,170,.2)}
+.live-materials{display:grid;gap:0;margin-top:12px}
+.live-materials>div{display:flex;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid rgba(144,211,178,.1);color:#c6e4d4;font-size:13px}
+.live-materials b{color:#8ff0b2;text-align:right;white-space:nowrap}
+.live-leaders{margin:16px 0}
+.live-leader-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.live-leader-grid article{display:flex;align-items:center;gap:11px;min-width:0;padding:13px;border:1px solid rgba(130,245,177,.12);border-radius:14px;background:rgba(4,27,31,.45)}
+.live-rank{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:11px;background:rgba(98,239,159,.13);color:#9df4ba;font-weight:900}
+.live-leader-grid article>div{display:grid;gap:4px;flex:1;min-width:0}.live-leader-grid article>div b{color:#e4f8ec;font-size:12px}.live-leader-grid article small{color:#8fae9f;font-size:10px}.live-leader-grid article>strong{color:#9df4ba;font-size:12px;white-space:nowrap}
+.live-feed{display:grid;gap:0}.live-feed>div{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid rgba(144,211,178,.1)}.live-feed>div>span{font-size:20px}.live-feed p{display:grid;gap:4px;flex:1;margin:0;min-width:0}.live-feed p b{color:#e1f7e9;font-size:12px}.live-feed p small{color:#9cb9aa;font-size:11px}.live-feed time{color:#8aa99a;font-size:10px;white-space:nowrap}
+.live-expedition-teaser{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;background:radial-gradient(circle at 90% 10%,rgba(54,225,139,.13),transparent 38%),rgba(6,30,34,.65)}
+.live-expedition-teaser>strong{margin-top:12px;color:#91f5b5;font-size:52px;line-height:1}.live-expedition-teaser p,.live-expedition-teaser>b{color:#a9caba}.live-expedition-teaser .btn{margin-top:16px}
+.class-passport-grid,.expedition-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:15px;margin:20px 0}
+.class-passport-card,.expedition-card{display:flex;flex-direction:column;gap:13px;min-width:0;padding:19px;border:1px solid rgba(130,245,177,.16);border-radius:20px;background:linear-gradient(145deg,rgba(15,57,48,.65),rgba(5,25,34,.85));color:inherit;text-decoration:none;transition:transform .22s,border-color .22s,box-shadow .22s}
+.class-passport-card:hover,.expedition-card:hover{transform:translateY(-3px);border-color:rgba(130,245,177,.4);box-shadow:0 15px 40px rgba(0,0,0,.18)}
+.passport-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.passport-card-top>span{font-size:28px}.passport-card-top small{color:#9bbbac;text-align:right}
+.class-passport-card h2{margin:0;color:#e8fff0;font-size:27px}
+.passport-card-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.passport-card-stats>div{display:grid;gap:4px;padding:12px;border-radius:12px;background:rgba(109,240,164,.07)}.passport-card-stats b{color:#9af3b7;font-size:22px}.passport-card-stats small{color:#9bb9a9;font-size:10px}
+.passport-card-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:12px;border-top:1px solid rgba(144,211,178,.12);color:#9cb8aa;font-size:10px}.passport-card-foot b{color:#9af3b7}
+.class-passport-hero{display:flex;align-items:center;gap:22px;padding:25px;margin:20px 0;border:1px solid rgba(129,255,187,.18);border-radius:22px;background:radial-gradient(circle at 15% 50%,rgba(56,212,129,.16),transparent 40%),#0a292b}
+.passport-emblem{display:grid;place-items:center;flex:0 0 92px;height:92px;border-radius:25px;background:rgba(94,235,150,.12);font-size:48px}.class-passport-hero h2{margin:5px 0;color:#e7fff0}.class-passport-hero p{margin:0;color:#a8c8b7;line-height:1.6}
+.passport-metrics{margin:16px 0}
+.expedition-hero{margin-top:22px}.expedition-planet{font-size:72px;color:#a0f4bd}.expedition-planet span{position:absolute;right:16%;top:18%;color:#d5ff9b;font-size:28px;animation:liveFloat 3s ease-in-out infinite}
+.expedition-create{margin:18px 0}.expedition-card{color:#c5e1d1}.expedition-card-top{display:flex;justify-content:space-between;gap:8px;color:#9ac8ae;font-size:10px;font-weight:800;letter-spacing:.08em}.expedition-card-top b{color:#a0f4bd;white-space:nowrap}
+.expedition-card h2{margin:0;color:#eafff0;font-size:21px}.expedition-card>p{margin:0;color:#a8c8b7;font-size:13px;line-height:1.65;flex:1}
+.expedition-progress{display:grid;gap:8px;padding:13px;border-radius:13px;background:rgba(2,20,27,.45)}.expedition-progress>div:first-child{display:flex;justify-content:space-between;gap:10px;color:#b7d5c4;font-size:11px}.expedition-progress>div:first-child b{color:#9cf4b8}.expedition-track{height:9px;overflow:hidden;border-radius:99px;background:rgba(153,220,181,.12)}.expedition-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#21a978,#9af6b7);box-shadow:0 0 14px rgba(91,255,165,.3)}.expedition-progress small{color:#90b3a0;font-size:10px}
+.expedition-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:#9ab9a8;font-size:10px}.expedition-joined{color:#9cf4b8;font-size:12px;font-weight:800}
+.home-feature-grid-extra{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:14px}
+.feature-live .home-feature-icon,.feature-passports .home-feature-icon,.feature-expeditions .home-feature-icon{filter:drop-shadow(0 0 12px rgba(98,245,165,.35))}
+@keyframes liveFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@media(max-width:760px){.live-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.live-columns{grid-template-columns:1fr}.live-hero,.expedition-hero{align-items:flex-start}.live-orb,.expedition-planet{flex-basis:110px;font-size:54px}.live-bar-track{height:100px}}
+@media(max-width:480px){.live-hero,.expedition-hero{padding:22px 18px}.live-orb,.expedition-planet{flex-basis:78px;font-size:38px}.live-orb b{font-size:8px}.live-metrics article{padding:13px}.live-metrics small{font-size:10px}.live-metrics strong{font-size:23px}.live-leader-grid{grid-template-columns:1fr}.class-passport-grid,.expedition-grid{grid-template-columns:1fr}.class-passport-hero{align-items:flex-start;padding:18px}.passport-emblem{flex-basis:60px;height:60px;font-size:34px}}
+@media(prefers-reduced-motion:reduce){.live-orb,.expedition-planet span{animation:none}.class-passport-card,.expedition-card{transition:none}}

@@ -1,5 +1,5 @@
 <style>
-#eco-guide{position:fixed;right:22px;top:22px;bottom:auto;z-index:1200;font-family:inherit;color:#eafff2;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
+#eco-guide{position:fixed;right:22px;top:105px;bottom:auto;z-index:1200;font-family:inherit;color:#eafff2;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
 #eco-guide *{box-sizing:border-box}
 #eco-guide-toggle{pointer-events:auto;width:82px;height:92px;border:0;border-radius:24px;background:transparent;color:#caffdf;cursor:pointer;display:grid;place-items:center;position:relative;filter:drop-shadow(0 10px 18px #0009);animation:ecoBotFloat 3s ease-in-out infinite}
 .eco-bot-art{width:72px;height:78px;position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column}
@@ -30,7 +30,7 @@
 .eco-guide-extra{display:none;margin-top:11px;padding-top:11px;border-top:1px solid #ffffff1a;font-size:12px;line-height:1.55;color:#c4dfce}.eco-guide-extra.is-open{display:block}
 @keyframes ecoGuidePulse{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.09);opacity:.15}}
 @keyframes ecoGuideIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
-@media(max-width:600px){#eco-guide{right:9px;top:10px;bottom:auto;gap:6px}.eco-guide-bubble{display:none!important}#eco-guide-toggle{width:68px;height:82px}.eco-bot-art{transform:scale(.82);margin-bottom:10px}#eco-guide-panel{width:min(330px,calc(100vw - 26px))}}
+@media(max-width:600px){#eco-guide{right:9px;top:88px;bottom:auto;gap:6px}.eco-guide-bubble{display:none!important}#eco-guide-toggle{width:68px;height:82px}.eco-bot-art{transform:scale(.82);margin-bottom:10px}#eco-guide-panel{width:min(330px,calc(100vw - 26px))}}
 @media(prefers-reduced-motion:reduce){#eco-guide-toggle:after,#eco-guide-toggle{animation:none}#eco-guide-panel{animation:none}}
 </style>
 <aside id="eco-guide" data-role="<%= user ? user.role : 'guest' %>" data-lang="<%= lang || 'ru' %>" aria-label="ЭКОГИД">
@@ -45,7 +45,7 @@
 (()=>{const root=document.getElementById('eco-guide');if(!root)return;
 /* Keep the guide outside page sections/footers so fixed positioning is relative to the browser viewport. */
 if(root.parentElement!==document.body)document.body.appendChild(root);
-root.style.setProperty('position','fixed','important');root.style.setProperty('right','22px','important');root.style.setProperty('top','22px','important');root.style.setProperty('bottom','auto','important');root.style.setProperty('left','auto','important');root.style.setProperty('z-index','2147483000','important');root.style.setProperty('transform','none','important');
+root.style.setProperty('position','fixed','important');root.style.setProperty('right','22px','important');root.style.setProperty('top','105px','important');root.style.setProperty('bottom','auto','important');root.style.setProperty('left','auto','important');root.style.setProperty('z-index','2147483000','important');root.style.setProperty('transform','none','important');
 const by=root.dataset.lang==='by',role=root.dataset.role,path=location.pathname.replace(/\/$/,'')||'/';
 const T=(ru,be)=>by?be:ru;
 const pages=[

@@ -733,6 +733,147 @@ app.post('/admin/clean-test-data',requireMainAdmin,async(req,res,next)=>{
   res.redirect('/admin/clean-test-data?message='+encodeURIComponent('Тестовые данные удалены. Аккаунт администратора и настройки платформы сохранены.'));
  }catch(e){await client.query('ROLLBACK').catch(()=>{});next(e)}finally{client.release()}
 });
+
+/* ЭКОРАЙОН LIVE — открытая панель подтверждённых результатов района. */
+app.get('/live',async(req,res,next)=>{try{
+ const [totals,trend,materials,leaders,recent,expeditions]=await Promise.all([
+  query(`SELECT
+   (SELECT COALESCE(SUM(e.quantity),0)::numeric(14,2) FROM collection_entries e JOIN schools s ON s.id=e.school_id WHERE e.status='approved' AND s.status='active') total_kg,
+   (SELECT COUNT(*)::int FROM schools WHERE status='active') schools,
+   (SELECT COUNT(*)::int FROM classes c JOIN schools s ON s.id=c.school_id WHERE c.active=true AND s.status='active') classes,
+   (SELECT COUNT(*)::int FROM students st JOIN schools s ON s.id=st.school_id WHERE s.status='active') students,
+   (SELECT COUNT(*)::int FROM expedition_participants ep JOIN schools s ON s.id=ep.school_id WHERE s.status='active') expedition_teams`),
+  query(`SELECT to_char(period_month,'YYYY-MM') month,COALESCE(SUM(quantity),0)::numeric(14,2) kg
+   FROM collection_entries e JOIN schools s ON s.id=e.school_id
+   WHERE e.status='approved' AND s.status='active' AND period_month>=date_trunc('month',CURRENT_DATE)-interval '5 months'
+   GROUP BY period_month ORDER BY period_month`),
+  query(`SELECT m.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) kg
+   FROM materials m LEFT JOIN collection_entries e ON e.material_code=m.code AND e.status='approved'
+   LEFT JOIN schools s ON s.id=e.school_id AND s.status='active'
+   GROUP BY m.code,m.name ORDER BY kg DESC,m.name`),
+  query(`SELECT s.id,s.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) kg
+   FROM schools s LEFT JOIN collection_entries e ON e.school_id=s.id AND e.status='approved'
+   WHERE s.status='active' GROUP BY s.id ORDER BY kg DESC,s.name LIMIT 5`),
+  query(`SELECT s.name school,c.name class,m.name material,e.quantity,e.created_at
+   FROM collection_entries e JOIN schools s ON s.id=e.school_id
+   LEFT JOIN classes c ON c.id=e.class_id JOIN materials m ON m.code=e.material_code
+   WHERE e.status='approved' AND s.status='active' ORDER BY e.created_at DESC LIMIT 8`),
+  query(`SELECT COUNT(*)::int active_count,
+   (SELECT COUNT(*)::int FROM expedition_participants ep JOIN schools s ON s.id=ep.school_id WHERE s.status='active') teams
+   FROM eco_expeditions WHERE active=true AND starts_on<=CURRENT_DATE AND (ends_on IS NULL OR ends_on>=CURRENT_DATE)`)
+ ]);
+ res.render('live',{title:'ЭКОРАЙОН LIVE',totals:totals.rows[0],trend:trend.rows,materials:materials.rows,leaders:leaders.rows,recent:recent.rows,expeditions:expeditions.rows[0]});
+}catch(e){next(e)}});
+/* Экопаспорта классов: публичны только агрегаты, имена учеников не раскрываются. */
+app.get('/class-passports',async(req,res,next)=>{try{
+ const r=await query(`SELECT c.id,c.name class_name,s.name school_name,s.id school_id,
+  COUNT(DISTINCT st.id)::int roster_count,
+  COALESCE(SUM(DISTINCT e.quantity),0)::numeric(14,2) approved_kg,
+  COUNT(DISTINCT e.id)::int approved_entries
+  FROM classes c JOIN schools s ON s.id=c.school_id
+  LEFT JOIN students st ON st.class_id=c.id
+  LEFT JOIN collection_entries e ON e.class_id=c.id AND e.status='approved'
+  WHERE c.active=true AND s.status='active'
+  GROUP BY c.id,s.id ORDER BY approved_kg DESC,s.name,c.name`);
+ res.render('class-passports',{title:'Экопаспорта классов',classes:r.rows});
+}catch(e){next(e)}});
+app.get('/class-passports/:id',async(req,res,next)=>{try{
+ const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)return res.sendStatus(404);
+ const [base,materials,expeditions]=await Promise.all([
+  query(`SELECT c.id,c.name class_name,c.students,s.id school_id,s.name school_name,
+   COUNT(DISTINCT st.id)::int roster_count,
+   COALESCE((SELECT SUM(e.quantity) FROM collection_entries e WHERE e.class_id=c.id AND e.status='approved'),0)::numeric(14,2) approved_kg,
+   (SELECT COUNT(*)::int FROM collection_entries e WHERE e.class_id=c.id AND e.status='approved') approved_entries
+   FROM classes c JOIN schools s ON s.id=c.school_id
+   LEFT JOIN students st ON st.class_id=c.id
+   WHERE c.id=$1 AND c.active=true AND s.status='active'
+   GROUP BY c.id,s.id`,[id]),
+  query(`SELECT m.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) kg
+   FROM materials m LEFT JOIN collection_entries e ON e.material_code=m.code AND e.class_id=$1 AND e.status='approved'
+   GROUP BY m.code,m.name ORDER BY kg DESC,m.name`,[id]),
+  query(`SELECT COUNT(*)::int count FROM expedition_submissions es
+   JOIN classes c ON c.school_id=es.school_id
+   WHERE c.id=$1 AND es.status='approved'`,[id])
+ ]);
+ if(!base.rowCount)return res.status(404).render('error',{title:'Класс не найден',message:'Экопаспорт класса недоступен.'});
+ res.render('class-passport',{title:'Экопаспорт '+base.rows[0].class_name,info:base.rows[0],materials:materials.rows,expeditionCount:expeditions.rows[0].count});
+}catch(e){next(e)}});
+/* Экологические экспедиции района. */
+app.get('/expeditions',async(req,res,next)=>{try{
+ const schoolId=req.session.user?.role==='school'?req.session.user.school_id:null;
+ const r=await query(`SELECT x.*,
+  (SELECT COUNT(*)::int FROM expedition_participants p WHERE p.expedition_id=x.id) participant_count,
+  (SELECT COALESCE(SUM(e.quantity),0)::numeric(14,2) FROM collection_entries e
+   JOIN expedition_participants p ON p.school_id=e.school_id
+   WHERE p.expedition_id=x.id AND e.status='approved'
+   AND e.period_month>=date_trunc('month',x.starts_on)::date
+   AND e.period_month<=date_trunc('month',COALESCE(x.ends_on,CURRENT_DATE))::date) progress_kg,
+  EXISTS(SELECT 1 FROM expedition_participants p WHERE p.expedition_id=x.id AND p.school_id=$1) joined,
+  (SELECT es.status FROM expedition_submissions es WHERE es.expedition_id=x.id AND es.school_id=$1) submission_status
+  FROM eco_expeditions x WHERE x.active=true ORDER BY x.starts_on DESC,x.created_at DESC`,[schoolId]);
+ res.render('expeditions',{title:'Экологические экспедиции',items:r.rows,adminMode:false,submissions:[]});
+}catch(e){next(e)}});
+app.get('/admin/expeditions',requireAdmin,async(req,res,next)=>{try{
+ const [items,submissions]=await Promise.all([
+  query(`SELECT x.*,
+   (SELECT COUNT(*)::int FROM expedition_participants p WHERE p.expedition_id=x.id) participant_count,
+   (SELECT COALESCE(SUM(e.quantity),0)::numeric(14,2) FROM collection_entries e JOIN expedition_participants p ON p.school_id=e.school_id
+    WHERE p.expedition_id=x.id AND e.status='approved' AND e.period_month>=date_trunc('month',x.starts_on)::date
+    AND e.period_month<=date_trunc('month',COALESCE(x.ends_on,CURRENT_DATE))::date) progress_kg,
+   false joined,NULL::text submission_status FROM eco_expeditions x ORDER BY x.created_at DESC`),
+  query(`SELECT es.*,x.title_ru,s.name school_name FROM expedition_submissions es
+   JOIN eco_expeditions x ON x.id=es.expedition_id JOIN schools s ON s.id=es.school_id
+   ORDER BY CASE WHEN es.status='pending' THEN 0 ELSE 1 END,es.created_at DESC LIMIT 100`)
+ ]);
+ res.render('expeditions',{title:'Управление экспедициями',items:items.rows,adminMode:true,submissions:submissions.rows});
+}catch(e){next(e)}});
+app.post('/admin/expeditions',requireAdmin,async(req,res,next)=>{try{
+ const titleRu=String(req.body.title_ru||'').trim(),titleBy=String(req.body.title_by||'').trim();
+ const descRu=String(req.body.description_ru||'').trim(),descBy=String(req.body.description_by||'').trim();
+ const target=Number(req.body.target_kg),points=Number(req.body.points);
+ const start=String(req.body.starts_on||new Date().toISOString().slice(0,10)),end=String(req.body.ends_on||'');
+ if(titleRu.length<3||titleRu.length>140||titleBy.length<3||titleBy.length>140||descRu.length<10||descRu.length>1200||descBy.length<10||descBy.length>1200||!Number.isFinite(target)||target<=0||target>10000000||!Number.isInteger(points)||points<0||points>10000||!/^\d{4}-\d{2}-\d{2}$/.test(start)||(end&&!/^\d{4}-\d{2}-\d{2}$/.test(end))||(end&&end<start))return redirectMsg(res,'/admin/expeditions','Проверьте названия, описания, цель, баллы и даты.');
+ await query('INSERT INTO eco_expeditions(title_ru,title_by,description_ru,description_by,target_kg,points,starts_on,ends_on,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',[titleRu,titleBy,descRu,descBy,target,points,start,end||null,req.session.user.id]);
+ await audit(req.session.user,'create_expedition','eco_expeditions',null,{title:titleRu,target,points});
+ res.redirect('/admin/expeditions?message='+encodeURIComponent('Новая экспедиция опубликована.'));
+}catch(e){next(e)}});
+app.post('/expeditions/:id/join',requireSchool,async(req,res,next)=>{try{
+ const expedition=await query('SELECT id FROM eco_expeditions WHERE id=$1 AND active=true AND starts_on<=CURRENT_DATE AND (ends_on IS NULL OR ends_on>=CURRENT_DATE)',[req.params.id]);
+ if(!expedition.rowCount)return redirectMsg(res,'/expeditions','Эта экспедиция сейчас недоступна.');
+ await query('INSERT INTO expedition_participants(expedition_id,school_id) VALUES($1,$2) ON CONFLICT(expedition_id,school_id) DO NOTHING',[req.params.id,req.session.user.school_id]);
+ await notify({schoolId:req.session.user.school_id,title:'Школа присоединилась к экспедиции',body:'Команда зарегистрирована в экологической экспедиции района.'});
+ res.redirect('/expeditions?message='+encodeURIComponent('Ваша школа участвует в экспедиции!'));
+}catch(e){next(e)}});
+app.post('/expeditions/:id/submit',requireSchool,async(req,res,next)=>{try{
+ const note=String(req.body.note||'').trim();if(note.length<10||note.length>1000)return redirectMsg(res,'/expeditions','Опишите результат экспедиции: от 10 до 1000 символов.');
+ const r=await query(`INSERT INTO expedition_submissions(expedition_id,school_id,note)
+  SELECT x.id,$2,$3 FROM eco_expeditions x JOIN expedition_participants p ON p.expedition_id=x.id AND p.school_id=$2
+  WHERE x.id=$1 AND x.active=true
+  ON CONFLICT(expedition_id,school_id) DO UPDATE SET note=EXCLUDED.note,status='pending',reviewed_by=NULL,reviewed_at=NULL,created_at=NOW()
+  WHERE expedition_submissions.status='rejected'
+  RETURNING id`,[req.params.id,req.session.user.school_id,note]);
+ if(!r.rowCount)return redirectMsg(res,'/expeditions','Сначала присоединитесь к экспедиции. Если отчёт уже на проверке или подтверждён, повторная отправка недоступна.');
+ await notify({userId:null,schoolId:req.session.user.school_id,title:'Отчёт экспедиции отправлен',body:'Администрация проверит результат участия вашей команды.'});
+ res.redirect('/expeditions?message='+encodeURIComponent('Отчёт отправлен администрации.'));
+}catch(e){next(e)}});
+app.post('/admin/expeditions/:id/review',requireAdmin,async(req,res,next)=>{let client;try{
+ const status=String(req.body.status||'');if(!['approved','rejected'].includes(status))return redirectMsg(res,'/admin/expeditions','Недопустимый статус.');
+ client=await pool.connect();await client.query('BEGIN');
+ const result=await client.query(`UPDATE expedition_submissions SET status=$1,reviewed_by=$2,reviewed_at=NOW()
+  WHERE id=$3 AND status='pending' RETURNING expedition_id,school_id`,[status,req.session.user.id,req.params.id]);
+ if(!result.rowCount){await client.query('ROLLBACK');return redirectMsg(res,'/admin/expeditions','Отчёт уже обработан или не найден.');}
+ const item=result.rows[0];
+ if(status==='approved'){
+  const exp=await client.query('SELECT title_ru,points FROM eco_expeditions WHERE id=$1',[item.expedition_id]);
+  if(exp.rowCount&&Number(exp.rows[0].points)>0)await client.query("INSERT INTO point_ledger(school_id,kind,points,reason,created_by) VALUES($1,'event',$2,$3,$4)",[item.school_id,Number(exp.rows[0].points),'Участие в экспедиции: '+exp.rows[0].title_ru,req.session.user.id]);
+ }
+ await client.query('COMMIT');
+ await notify({schoolId:item.school_id,title:status==='approved'?'Экспедиция подтверждена':'Нужны уточнения по экспедиции',body:status==='approved'?'Администрация подтвердила результат. Дополнительные баллы начислены.':'Администрация отклонила отчёт. Можно подготовить и отправить его повторно.'});
+ if(status==='approved')await awardEligibleAchievements(item.school_id);
+ await audit(req.session.user,'review_expedition','expedition_submissions',req.params.id,{status});
+ res.redirect('/admin/expeditions?message='+encodeURIComponent('Решение по отчёту сохранено.'));
+}catch(e){if(client)try{await client.query('ROLLBACK')}catch{};next(e)}finally{if(client)client.release()}});
+
 app.get('/city-builder',(req,res)=>res.render('city-builder',{title:'Город будущего'}));
 app.use((req,res)=>res.status(404).render('error',{title:'Страница не найдена',message:'Такой страницы нет. Проверьте адрес или вернитесь на главную.'}));
 app.use((err,req,res,next)=>{console.error(err);if(res.headersSent)return next(err);res.status(500).render('error',{title:'Ошибка сервера',message:process.env.NODE_ENV==='production'?'Произошла ошибка. Попробуйте позже.':err.message});});

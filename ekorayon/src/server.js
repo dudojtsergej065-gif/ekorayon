@@ -496,9 +496,36 @@ app.post('/school/rewards/request',requireSchool,async(req,res,next)=>{let clien
 app.post('/school/support',requireSchool,async(req,res,next)=>{try{await query('INSERT INTO support_tickets(school_id,user_id,subject,message) VALUES($1,$2,$3,$4)',[req.session.user.school_id,req.session.user.id,req.body.subject,req.body.message]);res.redirect('/school-panel?message='+encodeURIComponent('Обращение в поддержку отправлено.'));}catch(e){next(e)}});
 
 // Admin review and management
-app.post('/admin/entries/:id/review',requireAdmin,async(req,res,next)=>{try{const {status,review_comment}=req.body;if(!['approved','correction'].includes(status))return redirectMsg(res,'/dashboard','Недопустимый статус.');const r=await query('UPDATE collection_entries SET status=$1,review_comment=$2,reviewed_by=$3,updated_at=NOW() WHERE id=$4 RETURNING school_id,material_code,quantity',[status,review_comment||null,req.session.user.id,req.params.id]);if(!r.rowCount)return redirectMsg(res,'/dashboard','Запись не найдена.');if(status==='approved'){await query(`INSERT INTO point_ledger(school_id,entry_id,kind,points,rate_snapshot,reason,created_by) SELECT $1,$2,'collection',ROUND($3::numeric*pr.points_per_kg,2),pr.points_per_kg,'Начисление за подтверждённую сдачу: '||m.name,$4 FROM point_rates pr JOIN materials m ON m.code=pr.material_code WHERE pr.material_code=$5 ON CONFLICT(entry_id) DO NOTHING`,[r.rows[0].school_id,req.params.id,r.rows[0].quantity,req.session.user.id,r.rows[0].material_code]);const cert=await query(`INSERT INTO certificates(entry_id,school_id,certificate_type,recipient_name,school_name,class_name,material_name,quantity,unit,period_month) SELECT e.id,e.school_id,CASE WHEN e.certificate_type='auto' THEN CASE WHEN e.class_id IS NULL THEN 'school' ELSE 'class' END ELSE e.certificate_type END,CASE WHEN e.certificate_type='student' THEN e.student_name WHEN e.certificate_type='class' THEN COALESCE(c.name,'Класс') ELSE s.name END,s.name,c.name,m.name,e.quantity,m.unit,e.period_month FROM collection_entries e JOIN schools s ON s.id=e.school_id JOIN materials m ON m.code=e.material_code LEFT JOIN classes c ON c.id=e.class_id WHERE e.id=$1 AND e.status='approved' AND (e.certificate_type<>'student' OR NULLIF(BTRIM(e.student_name),'') IS NOT NULL) ON CONFLICT(entry_id) DO NOTHING RETURNING id,created_at`,[req.params.id]);if(cert.rowCount){const serial='ЭР-'+new Date(cert.rows[0].created_at).getFullYear()+'-'+String(cert.rows[0].id).padStart(6,'0');await query('UPDATE certificates SET serial_number=$1 WHERE id=$2',[serial,cert.rows[0].id]);}}
-if(status==='approved') await awardEligibleAchievements(r.rows[0].school_id);
-await query(`INSERT INTO entry_history(entry_id,action,details,actor_id) VALUES($1,$2,$3,$4)`,[req.params.id,status,JSON.stringify({review_comment}),req.session.user.id]);await notify({schoolId:r.rows[0].school_id,title:status==='approved'?'Запись подтверждена':'Требуется исправление',body:review_comment||(status==='approved'?'Администрация подтвердила запись. Баллы начислены, грамота сформирована и доступна в кабинете школы.':'Пожалуйста, исправьте запись и отправьте повторно.')});await audit(req.session.user,'review_entry','collection_entries',req.params.id,{status});res.redirect('/dashboard?message='+encodeURIComponent('Статус записи обновлён.'));}catch(e){next(e)}});
+app.post('/admin/entries/:id/review',requireAdmin,async(req,res,next)=>{try{
+ const {status,review_comment}=req.body;
+ if(!['approved','correction'].includes(status))return redirectMsg(res,'/dashboard','Недопустимый статус.');
+ const r=await query('UPDATE collection_entries SET status=$1,review_comment=$2,reviewed_by=$3,updated_at=NOW() WHERE id=$4 RETURNING school_id,material_code,quantity',[status,review_comment||null,req.session.user.id,req.params.id]);
+ if(!r.rowCount)return redirectMsg(res,'/dashboard','Запись не найдена.');
+ const schoolId=r.rows[0].school_id;
+ const safe=async(label,work)=>{try{await work()}catch(error){console.error('Дополнительное действие после проверки сбора ('+label+') не выполнено:',error.message)}};
+ if(status==='approved'){
+  await safe('баллы',()=>query(`INSERT INTO point_ledger(school_id,entry_id,kind,points,rate_snapshot,reason,created_by)
+   SELECT $1,$2,'collection',ROUND($3::numeric*pr.points_per_kg,2),pr.points_per_kg,'Начисление за подтверждённую сдачу: '||m.name,$4
+   FROM point_rates pr JOIN materials m ON m.code=pr.material_code
+   WHERE pr.material_code=$5 ON CONFLICT(entry_id) DO NOTHING`,[schoolId,req.params.id,r.rows[0].quantity,req.session.user.id,r.rows[0].material_code]));
+  await safe('грамота',async()=>{
+   const cert=await query(`INSERT INTO certificates(entry_id,school_id,certificate_type,recipient_name,school_name,class_name,material_name,quantity,unit,period_month)
+    SELECT e.id,e.school_id,CASE WHEN e.certificate_type='auto' THEN CASE WHEN e.class_id IS NULL THEN 'school' ELSE 'class' END ELSE e.certificate_type END,
+    CASE WHEN e.certificate_type='student' THEN e.student_name WHEN e.certificate_type='class' THEN COALESCE(c.name,'Класс') ELSE s.name END,
+    s.name,c.name,m.name,e.quantity,m.unit,e.period_month
+    FROM collection_entries e JOIN schools s ON s.id=e.school_id JOIN materials m ON m.code=e.material_code
+    LEFT JOIN classes c ON c.id=e.class_id
+    WHERE e.id=$1 AND e.status='approved' AND (e.certificate_type<>'student' OR NULLIF(BTRIM(e.student_name),'') IS NOT NULL)
+    ON CONFLICT(entry_id) DO NOTHING RETURNING id,created_at`,[req.params.id]);
+   if(cert.rowCount){const serial='ЭР-'+new Date(cert.rows[0].created_at).getFullYear()+'-'+String(cert.rows[0].id).padStart(6,'0');await query('UPDATE certificates SET serial_number=$1 WHERE id=$2',[serial,cert.rows[0].id]);}
+  });
+  await safe('достижения',()=>awardEligibleAchievements(schoolId));
+ }
+ await safe('история',()=>query('INSERT INTO entry_history(entry_id,action,details,actor_id) VALUES($1,$2,$3,$4)',[req.params.id,status,JSON.stringify({review_comment}),req.session.user.id]));
+ await safe('уведомление',()=>notify({schoolId,title:status==='approved'?'Запись подтверждена':'Требуется исправление',body:review_comment||(status==='approved'?'Администрация подтвердила запись.':'Пожалуйста, исправьте запись и отправьте повторно.')}));
+ await audit(req.session.user,'review_entry','collection_entries',req.params.id,{status});
+ res.redirect('/dashboard?message='+encodeURIComponent(status==='approved'?'Запись подтверждена.':'Запись возвращена на исправление.'));
+}catch(e){next(e)}});
 app.get('/admin/schools',requireAdmin,async(req,res,next)=>{try{const r=await query(`SELECT s.*,COUNT(DISTINCT u.id)::int users_count FROM schools s LEFT JOIN users u ON u.school_id=s.id GROUP BY s.id ORDER BY s.name`);res.render('admin-schools',{title:'Управление школами',schools:r.rows});}catch(e){next(e)}});
 app.get('/admin/schools/new',requireAdmin,(req,res)=>res.render('school-form',{title:'Добавить школу'}));
 app.post('/admin/schools',requireAdmin,async(req,res,next)=>{try{const {name,address,locality,director,contact,students}=req.body;if(!name)return redirectMsg(res,'/admin/schools/new','Название обязательно.');const r=await query(`INSERT INTO schools(name,address,locality,director,contact,students) VALUES($1,$2,$3,$4,$5,$6) RETURNING id`,[name,address||null,locality||null,director||null,contact||null,Math.max(0,Number(students)||0)]);await audit(req.session.user,'create_school','schools',r.rows[0].id);res.redirect('/admin/schools?message='+encodeURIComponent('Школа добавлена. Создайте для неё учётную запись.'));}catch(e){next(e)}});
@@ -736,38 +763,49 @@ app.post('/admin/clean-test-data',requireMainAdmin,async(req,res,next)=>{
 
 /* ЭКОРАЙОН LIVE — открытая панель подтверждённых результатов района. */
 app.get('/live',async(req,res,next)=>{try{
- const [totals,trend,materials,leaders,recent]=await Promise.all([
-  query(`SELECT
+ // Каждый блок загружается независимо: сбой необязательной статистики не закрывает всю панель.
+ const defaults={
+  totals:{total_kg:0,schools:0,classes:0,students:0},
+  trend:[],materials:[],leaders:[],recent:[],expeditions:{active_count:0,teams:0}
+ };
+ const jobs=[
+  ['totals',query(`SELECT
    (SELECT COALESCE(SUM(e.quantity),0)::numeric(14,2) FROM collection_entries e JOIN schools s ON s.id=e.school_id WHERE e.status='approved' AND s.status='active') total_kg,
    (SELECT COUNT(*)::int FROM schools WHERE status='active') schools,
    (SELECT COUNT(*)::int FROM classes c JOIN schools s ON s.id=c.school_id WHERE c.active=true AND s.status='active') classes,
-   (SELECT COUNT(*)::int FROM students st JOIN schools s ON s.id=st.school_id WHERE s.status='active') students`),
-  query(`SELECT to_char(e.period_month,'YYYY-MM') month,COALESCE(SUM(e.quantity),0)::numeric(14,2) kg
+   (SELECT COALESCE(SUM(c.students),0)::int FROM classes c JOIN schools s ON s.id=c.school_id WHERE c.active=true AND s.status='active') students`)],
+  ['trend',query(`SELECT to_char(e.period_month,'YYYY-MM') month,COALESCE(SUM(e.quantity),0)::numeric(14,2) kg
    FROM collection_entries e JOIN schools s ON s.id=e.school_id
    WHERE e.status='approved' AND s.status='active' AND e.period_month>=date_trunc('month',CURRENT_DATE)-interval '5 months'
-   GROUP BY e.period_month ORDER BY e.period_month`),
-  query(`SELECT m.name,COALESCE((SELECT SUM(e.quantity) FROM collection_entries e
+   GROUP BY e.period_month ORDER BY e.period_month`)],
+  ['materials',query(`SELECT m.name,COALESCE((SELECT SUM(e.quantity) FROM collection_entries e
     JOIN schools s ON s.id=e.school_id WHERE e.material_code=m.code AND e.status='approved' AND s.status='active'),0)::numeric(14,2) kg
-   FROM materials m ORDER BY kg DESC,m.name`),
-  query(`SELECT s.id,s.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) kg
+   FROM materials m ORDER BY kg DESC,m.name`)],
+  ['leaders',query(`SELECT s.id,s.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) kg
    FROM schools s LEFT JOIN collection_entries e ON e.school_id=s.id AND e.status='approved'
-   WHERE s.status='active' GROUP BY s.id ORDER BY kg DESC,s.name LIMIT 5`),
-  query(`SELECT s.name school,c.name class,m.name material,e.quantity,e.created_at
+   WHERE s.status='active' GROUP BY s.id ORDER BY kg DESC,s.name LIMIT 5`)],
+  ['recent',query(`SELECT s.name school,c.name class,m.name material,e.quantity,e.created_at
    FROM collection_entries e JOIN schools s ON s.id=e.school_id
    LEFT JOIN classes c ON c.id=e.class_id JOIN materials m ON m.code=e.material_code
-   WHERE e.status='approved' AND s.status='active' ORDER BY e.created_at DESC LIMIT 8`)
- ]);
- // Экспедиции — дополнительный модуль. Если миграция ещё не применена,
- // это не должно блокировать основную панель подтверждённых результатов.
- let expeditionStats={active_count:0,teams:0};
- try{
-  const x=await query(`SELECT
+   WHERE e.status='approved' AND s.status='active' ORDER BY e.created_at DESC LIMIT 8`)],
+  ['expeditions',query(`SELECT
    (SELECT COUNT(*)::int FROM eco_expeditions WHERE active=true AND starts_on<=CURRENT_DATE AND (ends_on IS NULL OR ends_on>=CURRENT_DATE)) active_count,
-   (SELECT COUNT(DISTINCT ep.school_id)::int FROM expedition_participants ep JOIN schools s ON s.id=ep.school_id WHERE s.status='active') teams`);
-  if(x.rows[0])expeditionStats=x.rows[0];
- }catch(expeditionError){console.warn('LIVE: статистика экспедиций пока недоступна:',expeditionError.message)}
- res.render('live',{title:'ЭКОРАЙОН LIVE',totals:totals.rows[0],trend:trend.rows,materials:materials.rows,leaders:leaders.rows,recent:recent.rows,expeditions:expeditionStats});
-}catch(e){console.error('LIVE dashboard error:',e);next(e)}});
+   (SELECT COUNT(DISTINCT ep.school_id)::int FROM expedition_participants ep JOIN schools s ON s.id=ep.school_id WHERE s.status='active') teams`)]
+ ];
+ const results=await Promise.allSettled(jobs.map(x=>x[1]));
+ const data={...defaults};
+ results.forEach((result,i)=>{
+  const key=jobs[i][0];
+  if(result.status==='fulfilled'){
+   if(key==='totals')data.totals=result.value.rows[0]||defaults.totals;
+   else if(key==='expeditions')data.expeditions=result.value.rows[0]||defaults.expeditions;
+   else data[key]=result.value.rows;
+  }else{
+   console.error('LIVE: не удалось загрузить блок '+key+':',result.reason?.message||result.reason);
+  }
+ });
+ res.render('live',{title:'ЭКОРАЙОН LIVE',...data});
+}catch(e){console.error('LIVE dashboard render error:',e);next(e)}});
 /* Экопаспорта классов: публичны только агрегаты, имена учеников не раскрываются. */
 app.get('/class-passports',async(req,res,next)=>{try{
  const r=await query(`SELECT c.id,c.name class_name,s.name school_name,s.id school_id,
@@ -804,12 +842,18 @@ app.get('/class-passports/:id',async(req,res,next)=>{try{
 app.get('/expeditions',async(req,res,next)=>{try{
  const schoolId=req.session.user?.role==='school'?req.session.user.school_id:null;
  const r=await query(`SELECT x.*,
-  (SELECT COUNT(*)::int FROM expedition_participants p WHERE p.expedition_id=x.id) participant_count,
-  (SELECT COALESCE(SUM(e.quantity),0)::numeric(14,2) FROM collection_entries e
-   JOIN expedition_participants p ON p.school_id=e.school_id
-   WHERE p.expedition_id=x.id AND e.status='approved' AND e.created_at>=p.joined_at
-   AND e.period_month>=date_trunc('month',x.starts_on)::date
-   AND e.period_month<=date_trunc('month',COALESCE(x.ends_on,CURRENT_DATE))::date) progress_kg,
+  (SELECT COUNT(*)::int FROM (
+    SELECT p.school_id FROM expedition_participants p WHERE p.expedition_id=x.id
+    UNION
+    SELECT e.school_id FROM collection_entries e JOIN schools s ON s.id=e.school_id
+     WHERE e.status='approved' AND s.status='active'
+      AND e.period_month>=date_trunc('month',x.starts_on)::date
+      AND e.period_month<=date_trunc('month',COALESCE(x.ends_on,CURRENT_DATE))::date
+  ) contributors) participant_count,
+  (SELECT COALESCE(SUM(e.quantity),0)::numeric(14,2) FROM collection_entries e JOIN schools s ON s.id=e.school_id
+   WHERE s.status='active' AND e.status='approved'
+    AND e.period_month>=date_trunc('month',x.starts_on)::date
+    AND e.period_month<=date_trunc('month',COALESCE(x.ends_on,CURRENT_DATE))::date) progress_kg,
   EXISTS(SELECT 1 FROM expedition_participants p WHERE p.expedition_id=x.id AND p.school_id=$1) joined,
   (x.starts_on<=CURRENT_DATE AND (x.ends_on IS NULL OR x.ends_on>=CURRENT_DATE)) can_join,
   (SELECT es.status FROM expedition_submissions es WHERE es.expedition_id=x.id AND es.school_id=$1) submission_status
@@ -819,10 +863,18 @@ app.get('/expeditions',async(req,res,next)=>{try{
 app.get('/admin/expeditions',requireAdmin,async(req,res,next)=>{try{
  const [items,submissions]=await Promise.all([
   query(`SELECT x.*,
-   (SELECT COUNT(*)::int FROM expedition_participants p WHERE p.expedition_id=x.id) participant_count,
-   (SELECT COALESCE(SUM(e.quantity),0)::numeric(14,2) FROM collection_entries e JOIN expedition_participants p ON p.school_id=e.school_id
-    WHERE p.expedition_id=x.id AND e.status='approved' AND e.created_at>=p.joined_at AND e.period_month>=date_trunc('month',x.starts_on)::date
-    AND e.period_month<=date_trunc('month',COALESCE(x.ends_on,CURRENT_DATE))::date) progress_kg,
+   (SELECT COUNT(*)::int FROM (
+    SELECT p.school_id FROM expedition_participants p WHERE p.expedition_id=x.id
+    UNION
+    SELECT e.school_id FROM collection_entries e JOIN schools s ON s.id=e.school_id
+     WHERE e.status='approved' AND s.status='active'
+      AND e.period_month>=date_trunc('month',x.starts_on)::date
+      AND e.period_month<=date_trunc('month',COALESCE(x.ends_on,CURRENT_DATE))::date
+   ) contributors) participant_count,
+   (SELECT COALESCE(SUM(e.quantity),0)::numeric(14,2) FROM collection_entries e JOIN schools s ON s.id=e.school_id
+    WHERE s.status='active' AND e.status='approved'
+     AND e.period_month>=date_trunc('month',x.starts_on)::date
+     AND e.period_month<=date_trunc('month',COALESCE(x.ends_on,CURRENT_DATE))::date) progress_kg,
    false joined,NULL::text submission_status FROM eco_expeditions x ORDER BY x.created_at DESC`),
   query(`SELECT es.*,x.title_ru,s.name school_name FROM expedition_submissions es
    JOIN eco_expeditions x ON x.id=es.expedition_id JOIN schools s ON s.id=es.school_id

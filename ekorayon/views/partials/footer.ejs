@@ -108,4 +108,28 @@
  }
 })();
 </script>
+
+<script>
+(()=>{
+ const toggle=document.querySelector('.nav-more-toggle');
+ const menu=document.getElementById('navMoreDropdown');
+ if(!toggle||!menu)return;
+ const close=()=>{menu.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.classList.remove('is-open')};
+ const open=()=>{menu.hidden=false;toggle.setAttribute('aria-expanded','true');toggle.classList.add('is-open')};
+ toggle.addEventListener('click',event=>{
+  event.preventDefault();
+  if(menu.hidden)open();else close();
+ });
+ document.addEventListener('click',event=>{
+  if(!event.target.closest('.nav-more'))close();
+ });
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){close();toggle.focus()}
+ });
+ menu.addEventListener('click',event=>{
+  if(event.target.closest('a'))close();
+ });
+})();
+</script>
+
 </body></html>

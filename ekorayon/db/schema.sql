@@ -31,6 +31,18 @@ CREATE TABLE IF NOT EXISTS classes (
   active BOOLEAN NOT NULL DEFAULT TRUE,
   UNIQUE (school_id, name)
 );
+CREATE TABLE IF NOT EXISTS students (
+  id BIGSERIAL PRIMARY KEY,
+  school_id BIGINT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  class_id BIGINT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  full_name TEXT NOT NULL CHECK (length(btrim(full_name)) BETWEEN 3 AND 120),
+  normalized_name TEXT NOT NULL,
+  created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (class_id, normalized_name)
+);
+CREATE INDEX IF NOT EXISTS idx_students_school_class ON students(school_id,class_id);
+
 CREATE TABLE IF NOT EXISTS student_history (
   id BIGSERIAL PRIMARY KEY,
   school_id BIGINT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,

@@ -950,6 +950,67 @@ app.post('/admin/expeditions/:id/review',requireAdmin,async(req,res,next)=>{let 
  res.redirect('/admin/expeditions?message='+encodeURIComponent('Решение по отчёту сохранено.'));
 }catch(e){if(client)try{await client.query('ROLLBACK')}catch{};next(e)}finally{if(client)client.release()}});
 
+
+/* Полезные сервисы для жителей района. */
+app.get('/eco-map',async(req,res,next)=>{try{
+ const r=await query("SELECT * FROM eco_collection_points WHERE active=true ORDER BY locality,name");
+ res.render('eco-map',{title:'ЭКОКАРТА района',points:r.rows});
+}catch(e){next(e)}});
+app.get('/eco-calculator',(req,res)=>res.render('eco-calculator',{title:'ЭКОКАЛЬКУЛЯТОР'}));
+app.get('/sorting-guide',(req,res)=>res.render('sorting-guide',{title:'Справочник сортировки'}));
+app.get('/eco-calendar',async(req,res,next)=>{try{
+ const r=await query("SELECT * FROM eco_events WHERE active=true ORDER BY event_date ASC LIMIT 100");
+ res.render('eco-calendar',{title:'ЭКОКАЛЕНДАРЬ',events:r.rows});
+}catch(e){next(e)}});
+app.get('/resident-help',(req,res)=>res.render('resident-help',{title:'Помощь жителям'}));
+
+/* Администрация управляет пунктами приёма и районными мероприятиями. */
+app.get('/admin/eco-services',requireAdmin,async(req,res,next)=>{try{
+ const [points,events]=await Promise.all([
+  query('SELECT * FROM eco_collection_points ORDER BY active DESC,locality,name'),
+  query('SELECT * FROM eco_events ORDER BY event_date DESC,created_at DESC')
+ ]);
+ res.render('admin-eco-services',{title:'Эко-сервисы района',points:points.rows,events:events.rows});
+}catch(e){next(e)}});
+app.post('/admin/eco-points',requireAdmin,async(req,res,next)=>{try{
+ const name=String(req.body.name||'').trim(),locality=String(req.body.locality||'').trim(),address=String(req.body.address||'').trim();
+ const materials=Array.isArray(req.body.materials)?req.body.materials.map(String):[String(req.body.materials||'')];
+ const allowed=['paper','plastic','glass','metal','batteries','electronics'];
+ const selected=materials.filter(x=>allowed.includes(x));
+ const latRaw=String(req.body.latitude||'').trim(),lonRaw=String(req.body.longitude||'').trim();
+ const lat=latRaw===''?null:Number(latRaw),lon=lonRaw===''?null:Number(lonRaw);
+ const schedule=String(req.body.schedule||'').trim(),contact=String(req.body.contact||'').trim(),note=String(req.body.note||'').trim();
+ if(name.length<2||name.length>140||locality.length<2||locality.length>100||address.length<3||address.length>240||!selected.length||((lat===null)!==(lon===null))||(lat!==null&&(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lon)||lon < -180||lon>180))||schedule.length>180||contact.length>160||note.length>500)
+  return redirectMsg(res,'/admin/eco-services','Проверьте название, населённый пункт, адрес, виды вторсырья и координаты.');
+ await query('INSERT INTO eco_collection_points(name,locality,address,materials,latitude,longitude,schedule,contact,note,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[name,locality,address,selected,lat,lon,schedule||null,contact||null,note||null,req.session.user.id]);
+ await audit(req.session.user,'create_eco_point','eco_collection_points',null,{name,locality,materials:selected});
+ res.redirect('/admin/eco-services?message='+encodeURIComponent('Пункт приёма добавлен.'));
+}catch(e){next(e)}});
+app.post('/admin/eco-points/:id/status',requireAdmin,async(req,res,next)=>{try{
+ const active=req.body.active==='true';
+ const r=await query('UPDATE eco_collection_points SET active=$1 WHERE id=$2 RETURNING id',[active,req.params.id]);
+ if(!r.rowCount)return redirectMsg(res,'/admin/eco-services','Пункт не найден.');
+ await audit(req.session.user,'change_eco_point_status','eco_collection_points',req.params.id,{active});
+ res.redirect('/admin/eco-services?message='+encodeURIComponent(active?'Пункт опубликован.':'Пункт скрыт.'));
+}catch(e){next(e)}});
+app.post('/admin/eco-events',requireAdmin,async(req,res,next)=>{try{
+ const title=String(req.body.title||'').trim(),description=String(req.body.description||'').trim();
+ const date=String(req.body.event_date||''),locality=String(req.body.locality||'').trim(),address=String(req.body.address||'').trim(),url=String(req.body.signup_url||'').trim();
+ const parsed=new Date(date);
+ if(title.length<3||title.length>140||description.length<10||description.length>1600||!date||Number.isNaN(parsed.getTime())||locality.length>100||address.length>240||(url&&!/^https:\/\//i.test(url))||url.length>500)
+  return redirectMsg(res,'/admin/eco-services','Проверьте название, описание, дату и ссылку на регистрацию (только HTTPS).');
+ await query('INSERT INTO eco_events(title,description,event_date,locality,address,signup_url,created_by) VALUES($1,$2,$3,$4,$5,$6,$7)',[title,description,parsed.toISOString(),locality||null,address||null,url||null,req.session.user.id]);
+ await audit(req.session.user,'create_eco_event','eco_events',null,{title,event_date:parsed.toISOString()});
+ res.redirect('/admin/eco-services?message='+encodeURIComponent('Мероприятие добавлено в календарь.'));
+}catch(e){next(e)}});
+app.post('/admin/eco-events/:id/status',requireAdmin,async(req,res,next)=>{try{
+ const active=req.body.active==='true';
+ const r=await query('UPDATE eco_events SET active=$1 WHERE id=$2 RETURNING id',[active,req.params.id]);
+ if(!r.rowCount)return redirectMsg(res,'/admin/eco-services','Мероприятие не найдено.');
+ await audit(req.session.user,'change_eco_event_status','eco_events',req.params.id,{active});
+ res.redirect('/admin/eco-services?message='+encodeURIComponent(active?'Мероприятие опубликовано.':'Мероприятие скрыто.'));
+}catch(e){next(e)}});
+
 app.get('/city-builder',(req,res)=>res.render('city-builder',{title:'Город будущего'}));
 app.use((req,res)=>res.status(404).render('error',{title:'Страница не найдена',message:'Такой страницы нет. Проверьте адрес или вернитесь на главную.'}));
 app.use((err,req,res,next)=>{console.error(err);if(res.headersSent)return next(err);res.status(500).render('error',{title:'Ошибка сервера',message:process.env.NODE_ENV==='production'?'Произошла ошибка. Попробуйте позже.':err.message});});

@@ -1,0 +1,44 @@
+<%- include('partials/header') %>
+<section class="page-head">
+ <span class="eyebrow">КОНТРОЛЬ ДОСТОВЕРНОСТИ</span>
+ <h1>⚖️ Сверка с переработчиком</h1>
+ <p>Сравнивайте подтверждённые записи школ с фактическим весом, который сообщил переработчик за месяц.</p>
+</section>
+<section class="panel">
+ <h2>Проверка за месяц</h2>
+ <form method="get" action="/admin/reconciliation" class="inline-form">
+  <label>Отчётный месяц <input type="month" name="month" value="<%= month %>" required></label>
+  <button class="btn small">Показать</button>
+ </form>
+ <div class="table-wrap">
+  <table>
+   <thead><tr><th>Школа</th><th>Материал</th><th>По данным школы</th><th>По данным переработчика</th><th>Разница</th><th>Статус</th></tr></thead>
+   <tbody>
+   <% rows.forEach(r=>{ const actual=r.confirmed_quantity===null?null:Number(r.confirmed_quantity); const diff=actual===null?null:actual-Number(r.registered_kg); %>
+    <tr>
+     <td><b><%= r.school_name %></b></td><td><%= r.material_name %></td>
+     <td><%= Number(r.registered_kg).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> кг</td>
+     <td><%= actual===null?'Не внесено':actual.toLocaleString('ru-RU',{maximumFractionDigits:2})+' кг' %></td>
+     <td><%= diff===null?'—':(diff>0?'+':'')+diff.toLocaleString('ru-RU',{maximumFractionDigits:2})+' кг' %></td>
+     <td><% if(actual===null){ %><span class="status pending">Ожидает данных</span><% }else if(Math.abs(diff)<0.01){ %><span class="status approved">Совпадает</span><% }else{ %><span class="status correction">Есть расхождение</span><% } %></td>
+    </tr>
+   <% }) %>
+   <% if(!rows.length){ %><tr><td colspan="6">За выбранный месяц пока нет подтверждённых записей и сверок.</td></tr><% } %>
+   </tbody>
+  </table>
+ </div>
+</section>
+<section class="panel">
+ <h2>Внести данные переработчика</h2>
+ <p class="muted">Укажите фактический вес по документу или сообщению партнёра. При повторном сохранении запись за эту школу, месяц и материал обновится.</p>
+ <form method="post" action="/admin/reconciliation" class="form two-col">
+  <label>Школа<select name="school_id" required><% schools.forEach(s=>{ %><option value="<%= s.id %>"><%= s.name %></option><% }) %></select></label>
+  <label>Материал<select name="material_code" required><% materials.forEach(m=>{ %><option value="<%= m.code %>"><%= m.name %></option><% }) %></select></label>
+  <label>Месяц<input type="month" name="period_month" value="<%= month %>" required></label>
+  <label>Фактический вес, кг<input type="number" name="confirmed_quantity" min="0" max="100000000" step="0.01" required></label>
+  <label>Название переработчика<input name="recycler_name" maxlength="160" placeholder="Например, организация-партнёр" required></label>
+  <label>Документ или комментарий<textarea name="note" maxlength="500" rows="2" placeholder="Номер накладной, дата, пояснение"></textarea></label>
+  <button class="btn primary">Сохранить результат сверки</button>
+ </form>
+</section>
+<%- include('partials/footer') %>

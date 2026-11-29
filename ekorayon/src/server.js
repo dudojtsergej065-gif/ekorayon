@@ -8,6 +8,7 @@ const rateLimit = require('express-rate-limit');
 const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const ExcelJS = require('exceljs');
+const multer = require('multer');
 const { pool, query } = require('./db');
 const app = express();
 // Railway terminates HTTPS at its reverse proxy. Trust the single proxy hop.
@@ -28,6 +29,7 @@ app.use(session({
 }));
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: true, legacyHeaders: false, message: 'Слишком много попыток. Попробуйте позже.' });
 const assistantLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false, message: { error: 'Слишком много вопросов подряд. Попробуйте позже.' } });
+const rosterUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 3 * 1024 * 1024, files: 1 } });
 
 app.use(async (req, res, next) => {
   res.locals.user = req.session.user || null;
@@ -385,7 +387,7 @@ app.post('/feedback',loginLimiter,async(req,res,next)=>{try{const {name,contact,
 
 // Dashboard
 app.get('/dashboard',requireAuth,async(req,res,next)=>{try{const u=req.session.user;if(u.role==='school')return res.redirect('/school-panel');if(!['admin','staff'].includes(u.role))return res.redirect('/');const [counts,entries,requests,feedback,tickets]=await Promise.all([query(`SELECT (SELECT COUNT(*) FROM schools WHERE status='active') schools,(SELECT COUNT(*) FROM collection_entries WHERE status='pending') pending,(SELECT COUNT(*) FROM feedback WHERE status='new') feedback,(SELECT COUNT(*) FROM support_tickets WHERE status='new') tickets`),query(`SELECT e.*,s.name school_name,m.name material_name,c.name class_name FROM collection_entries e JOIN schools s ON s.id=e.school_id JOIN materials m ON m.code=e.material_code LEFT JOIN classes c ON c.id=e.class_id ORDER BY e.created_at DESC LIMIT 12`),query(`SELECT cr.*,s.name school_name FROM class_requests cr JOIN schools s ON s.id=cr.school_id WHERE cr.status='pending' ORDER BY cr.created_at DESC LIMIT 8`),query(`SELECT * FROM feedback ORDER BY created_at DESC LIMIT 8`),query(`SELECT t.*,s.name school_name FROM support_tickets t JOIN schools s ON s.id=t.school_id ORDER BY t.created_at DESC LIMIT 8`)]);res.render('admin-dashboard',{title:'Панель администрации',counts:counts.rows[0],entries:entries.rows,requests:requests.rows,feedback:feedback.rows,tickets:tickets.rows});}catch(e){next(e)}});
-app.get('/school-panel',requireSchool,async(req,res,next)=>{try{const sid=req.session.user.school_id;const [school,classes,entries,notifs,tickets,points,pointHistory,certificates,badges,avatarPoints]=await Promise.all([query('SELECT * FROM schools WHERE id=$1',[sid]),query('SELECT * FROM classes WHERE school_id=$1 AND active=true ORDER BY name',[sid]),query(`SELECT e.*,m.name material_name,c.name class_name FROM collection_entries e JOIN materials m ON m.code=e.material_code LEFT JOIN classes c ON c.id=e.class_id WHERE e.school_id=$1 ORDER BY e.created_at DESC LIMIT 20`,[sid]),query('SELECT * FROM notifications WHERE school_id=$1 ORDER BY created_at DESC LIMIT 8',[sid]),query('SELECT * FROM support_tickets WHERE school_id=$1 ORDER BY created_at DESC LIMIT 5',[sid]),query('SELECT COALESCE(SUM(points),0)::numeric(14,2) total FROM point_ledger WHERE school_id=$1',[sid]),query('SELECT kind,points,reason,created_at FROM point_ledger WHERE school_id=$1 ORDER BY created_at DESC LIMIT 10',[sid]),query('SELECT * FROM certificates WHERE school_id=$1 ORDER BY created_at DESC LIMIT 30',[sid]),query('SELECT a.* FROM school_achievements sa JOIN eco_achievements a ON a.id=sa.achievement_id WHERE sa.school_id=$1 ORDER BY sa.earned_at DESC',[sid]),query('SELECT COALESCE(SUM(points),0) total FROM point_ledger WHERE school_id=$1',[sid])]);res.render('school-dashboard',{title:'Кабинет школы',school:school.rows[0],classes:classes.rows,entries:entries.rows,notifications:notifs.rows,tickets:tickets.rows,points:points.rows[0].total,pointHistory:pointHistory.rows,certificates:certificates.rows,badges:badges.rows,avatarOptions:SCHOOL_AVATARS.filter(a=>Number(avatarPoints.rows[0].total)>=a.points),avatarPoints:Number(avatarPoints.rows[0].total)});}catch(e){next(e)}});
+app.get('/school-panel',requireSchool,async(req,res,next)=>{try{const sid=req.session.user.school_id;const [school,classes,entries,notifs,tickets,points,pointHistory,certificates,badges,avatarPoints]=await Promise.all([query('SELECT * FROM schools WHERE id=$1',[sid]),query('SELECT c.*,COUNT(st.id)::int AS roster_count FROM classes c LEFT JOIN students st ON st.class_id=c.id WHERE c.school_id=$1 AND c.active=true GROUP BY c.id ORDER BY c.name',[sid]),query(`SELECT e.*,m.name material_name,c.name class_name FROM collection_entries e JOIN materials m ON m.code=e.material_code LEFT JOIN classes c ON c.id=e.class_id WHERE e.school_id=$1 ORDER BY e.created_at DESC LIMIT 20`,[sid]),query('SELECT * FROM notifications WHERE school_id=$1 ORDER BY created_at DESC LIMIT 8',[sid]),query('SELECT * FROM support_tickets WHERE school_id=$1 ORDER BY created_at DESC LIMIT 5',[sid]),query('SELECT COALESCE(SUM(points),0)::numeric(14,2) total FROM point_ledger WHERE school_id=$1',[sid]),query('SELECT kind,points,reason,created_at FROM point_ledger WHERE school_id=$1 ORDER BY created_at DESC LIMIT 10',[sid]),query('SELECT * FROM certificates WHERE school_id=$1 ORDER BY created_at DESC LIMIT 30',[sid]),query('SELECT a.* FROM school_achievements sa JOIN eco_achievements a ON a.id=sa.achievement_id WHERE sa.school_id=$1 ORDER BY sa.earned_at DESC',[sid]),query('SELECT COALESCE(SUM(points),0) total FROM point_ledger WHERE school_id=$1',[sid])]);res.render('school-dashboard',{title:'Кабинет школы',school:school.rows[0],classes:classes.rows,entries:entries.rows,notifications:notifs.rows,tickets:tickets.rows,points:points.rows[0].total,pointHistory:pointHistory.rows,certificates:certificates.rows,badges:badges.rows,avatarOptions:SCHOOL_AVATARS.filter(a=>Number(avatarPoints.rows[0].total)>=a.points),avatarPoints:Number(avatarPoints.rows[0].total)});}catch(e){next(e)}});
 // School collection data
 app.get('/entries/new',requireSchool,async(req,res,next)=>{try{const c=await query('SELECT * FROM classes WHERE school_id=$1 AND active=true ORDER BY name',[req.session.user.school_id]);const m=await query('SELECT * FROM materials ORDER BY name');res.render('entry-form',{title:'Новая запись',classes:c.rows,materials:m.rows});}catch(e){next(e)}});
 app.post('/entries',requireSchool,async(req,res,next)=>{try{const {class_id,material_code,quantity,period_month,note,certificate_type,student_name}=req.body;const q=Number(quantity);const certType=['auto','school','class','student'].includes(certificate_type)?certificate_type:'auto';const student=(student_name||'').trim();if(!material_code||!Number.isFinite(q)||q<=0) return redirectMsg(res,'/entries/new','Укажите вид вторсырья и положительное количество.');const cls=class_id?await query('SELECT id FROM classes WHERE id=$1 AND school_id=$2 AND active=true',[class_id,req.session.user.school_id]):{rowCount:1};if(!cls.rowCount)return redirectMsg(res,'/entries/new','Выбранный класс не найден.');if((certType==='class'||certType==='student')&&!class_id)return redirectMsg(res,'/entries/new','Для грамоты классу или ученику выберите класс.');if(certType==='student'&&!student)return redirectMsg(res,'/entries/new','Укажите имя ученика для персональной грамоты.');const r=await query(`INSERT INTO collection_entries(school_id,class_id,material_code,quantity,period_month,note,created_by,certificate_type,student_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,[req.session.user.school_id,class_id||null,material_code,q,monthStart(period_month),note||null,req.session.user.id,certType,student||null]);await query(`INSERT INTO entry_history(entry_id,action,details,actor_id) VALUES($1,'created',$2,$3)`,[r.rows[0].id,JSON.stringify({quantity:q,material_code,certificate_type:certType,student_name:student||null}),req.session.user.id]);await notify({schoolId:req.session.user.school_id,title:'Новая запись отправлена',body:'Запись добавлена в предварительную статистику и ожидает проверки.'});await audit(req.session.user,'create_entry','collection_entries',r.rows[0].id);res.redirect('/school-panel?message='+encodeURIComponent('Запись добавлена и ожидает проверки. После подтверждения грамота появится в кабинете.'));}catch(e){next(e)}});
@@ -393,6 +395,66 @@ app.post('/entries/:id/resubmit',requireSchool,async(req,res,next)=>{try{const {
 app.post('/school/classes/request',requireSchool,async(req,res,next)=>{try{const {action,class_name}=req.body;if(!class_name||!['add','remove'].includes(action))return redirectMsg(res,'/school-panel','Заполните название класса.');await query('INSERT INTO class_requests(school_id,action,class_name) VALUES($1,$2,$3)',[req.session.user.school_id,action,class_name]);await notify({schoolId:req.session.user.school_id,title:'Запрос по классу отправлен',body:'Администрация рассмотрит ваш запрос.'});res.redirect('/school-panel?message='+encodeURIComponent('Запрос отправлен администрации.'));}catch(e){next(e)}});
 app.post('/school/students',requireSchool,async(req,res,next)=>{try{const count=Math.max(0,parseInt(req.body.students,10));if(!Number.isInteger(count))return redirectMsg(res,'/school-panel','Введите корректное число учащихся.');const old=await query('SELECT students FROM schools WHERE id=$1',[req.session.user.school_id]);await query('INSERT INTO student_history(school_id,old_count,new_count,changed_by) VALUES($1,$2,$3,$4)',[req.session.user.school_id,old.rows[0].students,count,req.session.user.id]);await query('UPDATE schools SET students=$1 WHERE id=$2',[count,req.session.user.school_id]);res.redirect('/school-panel?message='+encodeURIComponent('Численность обновлена.'));}catch(e){next(e)}});
 app.post('/school/classes/:id/students',requireSchool,async(req,res,next)=>{try{const count=Math.max(0,parseInt(req.body.students,10));const r=await query('SELECT students FROM classes WHERE id=$1 AND school_id=$2',[req.params.id,req.session.user.school_id]);if(!r.rowCount||!Number.isInteger(count))return redirectMsg(res,'/school-panel','Не удалось изменить численность класса.');await query('INSERT INTO student_history(school_id,class_id,old_count,new_count,changed_by) VALUES($1,$2,$3,$4,$5)',[req.session.user.school_id,req.params.id,r.rows[0].students,count,req.session.user.id]);await query('UPDATE classes SET students=$1 WHERE id=$2',[count,req.params.id]);res.redirect('/school-panel?message='+encodeURIComponent('Численность класса обновлена.'));}catch(e){next(e)}});
+app.get('/school/classes/:id/students/template.xlsx',requireSchool,async(req,res,next)=>{try{
+ const c=await query('SELECT id,name FROM classes WHERE id=$1 AND school_id=$2 AND active=true',[req.params.id,req.session.user.school_id]);
+ if(!c.rowCount)return res.sendStatus(404);
+ const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Ученики');
+ ws.addRow(['ФИО ученика']);ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF176B52'}};
+ ws.getCell('A1').note='Заполните ФИО: одна строка — один ученик. Не добавляйте телефоны, адреса и даты рождения.';
+ ws.columns=[{width:38}];ws.views=[{state:'frozen',ySplit:1}];ws.autoFilter='A1:A1';
+ res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+ res.setHeader('Content-Disposition',`attachment; filename="shablon-klassa-${c.rows[0].id}.xlsx"`);
+ await wb.xlsx.write(res);res.end();
+}catch(e){next(e)}});
+app.get('/school/classes/:id/students.xlsx',requireSchool,async(req,res,next)=>{try{
+ const c=await query('SELECT id,name FROM classes WHERE id=$1 AND school_id=$2 AND active=true',[req.params.id,req.session.user.school_id]);
+ if(!c.rowCount)return res.sendStatus(404);
+ const r=await query('SELECT full_name FROM students WHERE class_id=$1 AND school_id=$2 ORDER BY normalized_name,full_name',[req.params.id,req.session.user.school_id]);
+ const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Ученики');
+ ws.addRow(['ФИО ученика']);r.rows.forEach(x=>ws.addRow([x.full_name]));
+ ws.getRow(1).font={bold:true};ws.columns=[{width:38}];ws.views=[{state:'frozen',ySplit:1}];ws.autoFilter={from:'A1',to:`A${Math.max(1,r.rowCount+1)}`};
+ res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+ res.setHeader('Content-Disposition',`attachment; filename="ucheniki-klassa-${c.rows[0].id}.xlsx"`);
+ await wb.xlsx.write(res);res.end();
+}catch(e){next(e)}});
+app.post('/school/classes/:id/students/import',requireSchool,(req,res,next)=>{rosterUpload.single('roster')(req,res,err=>{
+ if(err)return redirectMsg(res,'/school-panel',err.code==='LIMIT_FILE_SIZE'?'Файл больше 3 МБ.':'Не удалось прочитать файл Excel.');
+ next();
+});},async(req,res,next)=>{let client;try{
+ const classId=Number(req.params.id),schoolId=req.session.user.school_id;
+ const c=await query('SELECT id,name FROM classes WHERE id=$1 AND school_id=$2 AND active=true',[classId,schoolId]);
+ if(!c.rowCount)return res.sendStatus(404);
+ if(!req.file)return redirectMsg(res,'/school-panel','Выберите файл Excel формата .xlsx.');
+ if(!String(req.file.originalname||'').toLowerCase().endsWith('.xlsx'))return redirectMsg(res,'/school-panel','Поддерживается книга Excel .xlsx.');
+ const wb=new ExcelJS.Workbook();await wb.xlsx.load(req.file.buffer);
+ const ws=wb.worksheets[0];if(!ws)return redirectMsg(res,'/school-panel','В файле нет листа с учениками.');
+ const header=ws.getRow(1);let nameCol=0;
+ header.eachCell((cell,col)=>{if(/фио|фамил|ученик|имя/i.test(String(cell.text||''))&&!nameCol)nameCol=col;});
+ if(!nameCol)nameCol=1;
+ const names=[],seen=new Set();let invalid=0,duplicates=0;
+ for(let rowNo=2;rowNo<=ws.rowCount;rowNo++){
+  const raw=String(ws.getRow(rowNo).getCell(nameCol).text||'').replace(/[\\u0000-\\u001f]/g,' ').replace(/\\s+/g,' ').trim();
+  if(!raw)continue;
+  if(raw.length<3||raw.length>120){invalid++;continue;}
+  const normalized=raw.toLocaleLowerCase('ru-RU');
+  if(seen.has(normalized)){duplicates++;continue;}
+  seen.add(normalized);names.push({fullName:raw,normalized});
+  if(names.length>500)return redirectMsg(res,'/school-panel','В одном файле можно загрузить не более 500 учеников.');
+ }
+ if(!names.length)return redirectMsg(res,'/school-panel','Не найдено ни одного корректного ФИО. Проверьте первый столбец и заголовок.');
+ client=await pool.connect();await client.query('BEGIN');
+ let added=0;
+ for(const n of names){
+  const r=await client.query('INSERT INTO students(school_id,class_id,full_name,normalized_name,created_by) VALUES($1,$2,$3,$4,$5) ON CONFLICT(class_id,normalized_name) DO NOTHING',[schoolId,classId,n.fullName,n.normalized,req.session.user.id]);
+  added+=r.rowCount;
+ }
+ await client.query('UPDATE classes SET students=(SELECT COUNT(*)::int FROM students WHERE class_id=$1) WHERE id=$1',[classId]);
+ await client.query('UPDATE schools SET students=(SELECT COALESCE(SUM(students),0)::int FROM classes WHERE school_id=$1 AND active=true) WHERE id=$1',[schoolId]);
+ await client.query('COMMIT');
+ await audit(req.session.user,'import_students','students',classId,{added,duplicates,invalid});
+ res.redirect('/school-panel?message='+encodeURIComponent(`Класс ${c.rows[0].name}: добавлено ${added}, пропущено ${duplicates+invalid+(names.length-added-duplicates)}. Всего в списке: ${names.length-duplicates-invalid}.`));
+}catch(e){if(client)try{await client.query('ROLLBACK')}catch{};next(e)}finally{if(client)client.release();}});
+
 app.post('/school/support',requireSchool,async(req,res,next)=>{try{await query('INSERT INTO support_tickets(school_id,user_id,subject,message) VALUES($1,$2,$3,$4)',[req.session.user.school_id,req.session.user.id,req.body.subject,req.body.message]);res.redirect('/school-panel?message='+encodeURIComponent('Обращение в поддержку отправлено.'));}catch(e){next(e)}});
 
 // Admin review and management

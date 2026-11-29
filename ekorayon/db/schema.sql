@@ -296,3 +296,32 @@ CREATE TABLE IF NOT EXISTS recycler_confirmations (
 );
 CREATE INDEX IF NOT EXISTS idx_recycler_confirmations_month ON recycler_confirmations(period_month,school_id);
 
+
+
+-- Каталог наград и заявки школ на обмен мотивационных баллов.
+CREATE TABLE IF NOT EXISTS eco_rewards (
+ id BIGSERIAL PRIMARY KEY,
+ code TEXT UNIQUE NOT NULL,
+ title TEXT NOT NULL,
+ description TEXT NOT NULL,
+ points_cost INTEGER NOT NULL CHECK (points_cost > 0),
+ active BOOLEAN NOT NULL DEFAULT TRUE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+INSERT INTO eco_rewards(code,title,description,points_cost,active) VALUES
+ ('stationery-set','Набор канцтоваров','Пример награды для класса. Фактическое вручение организует школа и партнёры.',30,TRUE),
+ ('class-outing','Кино или экскурсия для класса','Пример коллективной награды. Условия и дату согласует администрация школы.',50,TRUE)
+ON CONFLICT(code) DO NOTHING;
+CREATE TABLE IF NOT EXISTS reward_requests (
+ id BIGSERIAL PRIMARY KEY,
+ school_id BIGINT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+ reward_id BIGINT REFERENCES eco_rewards(id) ON DELETE SET NULL,
+ reward_title TEXT NOT NULL,
+ points_cost INTEGER NOT NULL CHECK (points_cost > 0),
+ status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+ note TEXT,
+ reviewed_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+ reviewed_at TIMESTAMPTZ,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_reward_requests_school ON reward_requests(school_id,status,created_at DESC);

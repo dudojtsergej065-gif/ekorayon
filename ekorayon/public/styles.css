@@ -1222,3 +1222,16 @@ body.eco-pointer-active:after{opacity:.65}
 @media(prefers-reduced-motion:reduce){.eco-public-launch-grid a,.resident-help-tile,.eco-guide-card,.eco-service-card,.eco-event-card{transition:none}}
 
 #ecoLeafletMap{width:100%;height:430px;border-radius:13px;z-index:1;background:#10251d}@media(max-width:760px){#ecoLeafletMap{height:320px}}
+
+
+/* FIX: раскрытие нативного меню «Все разделы» */
+.nav-more:not([open]) > .nav-dropdown{display:none!important}
+.nav-more[open] > .nav-dropdown{display:grid!important;position:absolute;z-index:1000;top:calc(100% + 13px);right:0;left:auto;width:min(320px,85vw);max-height:min(70vh,560px);overflow:auto;visibility:visible;opacity:1;pointer-events:auto}
+.nav-more>summary{cursor:pointer;user-select:none;-webkit-user-select:none}
+.nav-more>summary:focus-visible{outline:2px solid #c9ff9b;outline-offset:3px}
+@media(max-width:980px){
+ .nav-more[open]>.nav-dropdown{position:static;width:100%;max-width:none;max-height:360px;margin-top:8px;box-shadow:none;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ .nav-more[open]>.nav-dropdown{grid-template-columns:1fr}
+}

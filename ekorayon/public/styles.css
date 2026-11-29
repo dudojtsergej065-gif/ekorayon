@@ -1252,3 +1252,9 @@ body.eco-pointer-active:after{opacity:.65}
  .nav-more .nav-dropdown:not([hidden]){position:static;width:100%;max-width:none;max-height:360px;margin-top:8px;box-shadow:none;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:560px){.nav-more .nav-dropdown:not([hidden]){grid-template-columns:1fr}}
+
+
+/* FIX: меню «Все разделы» должно быть выше основного содержимого страницы */
+.topbar{position:relative;z-index:1000!important;overflow:visible!important}
+.nav-more{position:relative;z-index:1002}
+.nav-more .nav-dropdown{z-index:1003}

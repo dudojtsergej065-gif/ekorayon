@@ -94,6 +94,56 @@
   <div class="home-pulse-list"><% if(pulseEvents.length){ pulseEvents.forEach((event)=>{ %><a class="home-pulse-item" href="<%= event.url %>"><span class="home-pulse-icon"><%= ({collection:'♻',mission:'⚡',achievement:'🏆',news:'📣'})[event.kind]||'🌱' %></span><span><b><%= event.title %></b><small><%= event.school_name %> · <%= new Date(event.happened_at).toLocaleDateString('ru-RU') %></small></span><i>↗</i></a><% }) }else{ %><div class="home-pulse-empty">Первые события появятся после подтверждения результатов школ.</div><% } %></div>
 </section>
 
+
+<section class="home-choice-lab" id="homeChoiceLab">
+ <div class="home-choice-head">
+  <div><span class="eyebrow"><%= t('МИКРОКВЕСТ · 30 СЕКУНД','МІКРАКВЕСТ · 30 СЕКУНД') %></span>
+   <h2><%= t('Одно решение —','Адно рашэнне —') %> <em><%= t('большой эффект','вялікі эфект') %></em></h2>
+   <p><%= t('Проверь, как ты поступишь в экологичной ситуации. Три коротких раунда — и ты узнаешь свой уровень экомышления.','Правер, як ты паступіш у экалагічнай сітуацыі. Тры кароткія раўнды — і ты даведаешся свой узровень экалагічнага мыслення.') %></p>
+  </div>
+  <div class="home-choice-emblem"><span>♻</span><small>ЭКО<br>ВЫБОР</small></div>
+ </div>
+ <div class="home-choice-game">
+  <div class="home-choice-meta"><span id="homeChoiceRound"><%= t('РАУНД','РАЎНД') %> 1 / 3</span><span id="homeChoiceScore"><%= t('ТВОИ БАЛЛЫ','ТВАЕ БАЛЫ') %>: 0</span></div>
+  <div class="home-choice-progress"><i id="homeChoiceProgress"></i></div>
+  <h3 id="homeChoiceQuestion"><%= t('После школьного мероприятия осталось много чистых пластиковых бутылок. Что сделаешь?','Пасля школьнага мерапрыемства засталося шмат чыстых пластыкавых бутэлек. Што зробіш?') %></h3>
+  <div class="home-choice-options" id="homeChoiceOptions">
+   <button type="button" data-choice="0"><span>01</span><b><%= t('Сложу всё в общий мусорный пакет','Складу ўсё ў агульны смеццевы пакет') %></b><i>↗</i></button>
+   <button type="button" data-choice="1"><span>02</span><b><%= t('Отделю пластик и подготовлю его к сдаче','Аддзялю пластык і падрыхтую яго да здачы') %></b><i>↗</i></button>
+   <button type="button" data-choice="2"><span>03</span><b><%= t('Оставлю бутылки на месте','Пакіну бутэлькі на месцы') %></b><i>↗</i></button>
+  </div>
+  <div class="home-choice-feedback" id="homeChoiceFeedback" role="status" aria-live="polite" hidden></div>
+  <div class="home-choice-controls"><span id="homeChoiceHint"><%= t('Выбери вариант — здесь нет регистрации и сохранения результатов.','Выберы варыянт — тут няма рэгістрацыі і захавання вынікаў.') %></span><button type="button" id="homeChoiceNext" hidden><%= t('Следующий раунд','Наступны раўнд') %> ↗</button><button type="button" id="homeChoiceRestart" hidden><%= t('Пройти ещё раз','Прайсці яшчэ раз') %> ↻</button></div>
+ </div>
+</section>
+<script>
+(()=>{
+ const root=document.getElementById('homeChoiceLab');if(!root)return;
+ const t=(ru,be)=>document.documentElement.lang==='be'?be:ru;
+ const rounds=[
+  {q:t('После школьного мероприятия осталось много чистых пластиковых бутылок. Что сделаешь?','Пасля школьнага мерапрыемства засталося шмат чыстых пластыкавых бутэлек. Што зробіш?'),a:[t('Сложу всё в общий мусорный пакет','Складу ўсё ў агульны смеццевы пакет'),t('Отделю пластик и подготовлю его к сдаче','Аддзялю пластык і падрыхтую яго да здачы'),t('Оставлю бутылки на месте','Пакіну бутэлькі на месцы')],correct:1,why:t('Верно! Чистый пластик лучше отделить от смешанных отходов и подготовить по правилам местного пункта приёма.','Правільна! Чысты пластык лепш аддзяліць ад змешаных адходаў і падрыхтаваць паводле правілаў мясцовага пункта прыёму.')},
+  {q:t('Класс хочет украсить кабинет к празднику. Какой вариант экологичнее?','Клас хоча ўпрыгожыць кабінет да свята. Які варыянт больш экалагічны?'),a:[t('Купить много одноразового декора','Купіць шмат аднаразовага дэкору'),t('Сделать украшения из того, что уже есть, и использовать их снова','Зрабіць упрыгожанні з таго, што ўжо ёсць, і выкарыстоўваць іх зноў'),t('Отказаться от украшений и выбросить старые','Адмовіцца ад упрыгожанняў і выкінуць старыя')],correct:1,why:t('Отличный выбор! Повторное использование вещей помогает сокращать количество отходов и развивает творчество.','Выдатны выбар! Паўторнае выкарыстанне рэчаў дапамагае скарачаць колькасць адходаў і развівае творчасць.')},
+  {q:t('Ты заметил, что батарейки выбрасывают вместе с обычным мусором. Что лучше сделать?','Ты заўважыў, што батарэйкі выкідваюць разам са звычайным смеццем. Што лепш зрабіць?'),a:[t('Ничего — это обычный мусор','Нічога — гэта звычайнае смецце'),t('Спрятать батарейки в бумагу','Схаваць батарэйкі ў паперу'),t('Объяснить, почему их нужно собирать отдельно, и найти специальный пункт приёма','Растлумачыць, чаму іх трэба збіраць асобна, і знайсці спецыяльны пункт прыёму')],correct:2,why:t('Именно так! Батарейки нельзя смешивать с обычными отходами — их сдают в специальные пункты приёма.','Менавіта так! Батарэйкі нельга змешваць са звычайнымі адходамі — іх здаюць у спецыяльныя пункты прыёму.')}
+ ];
+ let index=0,score=0,answered=false;
+ const q=root.querySelector('#homeChoiceQuestion'),opts=root.querySelector('#homeChoiceOptions'),feedback=root.querySelector('#homeChoiceFeedback'),next=root.querySelector('#homeChoiceNext'),restart=root.querySelector('#homeChoiceRestart'),round=root.querySelector('#homeChoiceRound'),scoreEl=root.querySelector('#homeChoiceScore'),bar=root.querySelector('#homeChoiceProgress'),hint=root.querySelector('#homeChoiceHint');
+ const render=()=>{
+  const item=rounds[index];q.textContent=item.q;round.textContent=t('РАУНД','РАЎНД')+' '+(index+1)+' / 3';scoreEl.textContent=t('ТВОИ БАЛЛЫ','ТВАЕ БАЛЫ')+': '+score;bar.style.width=(index/3*100)+'%';
+  opts.replaceChildren();item.a.forEach((answer,i)=>{const b=document.createElement('button');b.type='button';b.dataset.choice=String(i);const n=document.createElement('span');n.textContent=String(i+1).padStart(2,'0');const label=document.createElement('b');label.textContent=answer;const arrow=document.createElement('i');arrow.textContent='↗';b.append(n,label,arrow);b.addEventListener('click',()=>choose(i));opts.append(b)});
+  feedback.hidden=true;feedback.textContent='';next.hidden=true;restart.hidden=true;hint.hidden=false;answered=false;
+ };
+ const choose=(choice)=>{
+  if(answered)return;answered=true;const item=rounds[index],correct=choice===item.correct;if(correct)score++;
+  [...opts.children].forEach((b,i)=>{b.disabled=true;if(i===item.correct)b.classList.add('is-correct');else if(i===choice)b.classList.add('is-wrong')});
+  feedback.textContent=(correct?t('✓ Отлично! ','✓ Выдатна! '):t('Есть над чем подумать. ','Ёсць над чым падумаць. '))+item.why;feedback.classList.toggle('is-good',correct);feedback.hidden=false;scoreEl.textContent=t('ТВОИ БАЛЛЫ','ТВАЕ БАЛЫ')+': '+score;bar.style.width=((index+1)/3*100)+'%';hint.hidden=true;
+  if(index<2)next.hidden=false;else{restart.hidden=false;q.textContent=t('Твой результат — ','Твой вынік — ')+score+'/3';round.textContent=t('КВЕСТ ЗАВЕРШЁН','КВЕСТ ЗАВЕРШАНЫ');feedback.textContent+=score===3?t(' Ты настоящий экоэксперт!',' Ты сапраўдны экаэксперт!'):score===2?t(' Отличный результат — продолжай замечать экологичные решения!',' Выдатны вынік — працягвай заўважаць экалагічныя рашэнні!'):t(' Теперь ты знаешь, на что обратить внимание в следующий раз.',' Цяпер ты ведаеш, на што звярнуць увагу наступным разам.');}
+ };
+ next.addEventListener('click',()=>{if(index<2){index++;render()}});
+ restart.addEventListener('click',()=>{index=0;score=0;render()});
+ render();
+})();
+</script>
+
 <section class="section home-leaders-section">
   <div class="section-head"><div><span class="eyebrow home-eyebrow">🏆 ДВИЖЕНИЕ ЛИДЕРОВ</span><h2><%= t('Кто меняет район?','Хто змяняе раён?') %></h2><p class="section-subtitle">Школы, которые уже делают реальные шаги к чистому будущему.</p></div><a class="text-link home-more-link" href="/ratings"><%= t('Смотреть рейтинг','Глядзець рэйтынг') %> <b>↗</b></a></div>
   <div class="leader-grid home-leader-grid"><% if(leaders.length){leaders.forEach((s,i)=>{ %>

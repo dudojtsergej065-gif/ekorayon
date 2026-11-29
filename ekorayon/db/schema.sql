@@ -366,3 +366,36 @@ CREATE TABLE IF NOT EXISTS expedition_submissions (
  UNIQUE(expedition_id,school_id)
 );
 CREATE INDEX IF NOT EXISTS idx_expedition_submissions_status ON expedition_submissions(status,created_at DESC);
+
+
+-- Полезные районные сервисы: проверенные пункты приёма и календарь мероприятий.
+CREATE TABLE IF NOT EXISTS eco_collection_points (
+ id BIGSERIAL PRIMARY KEY,
+ name TEXT NOT NULL CHECK(length(btrim(name)) BETWEEN 2 AND 140),
+ locality TEXT NOT NULL CHECK(length(btrim(locality)) BETWEEN 2 AND 100),
+ address TEXT NOT NULL CHECK(length(btrim(address)) BETWEEN 3 AND 240),
+ materials TEXT[] NOT NULL DEFAULT '{}',
+ latitude NUMERIC(10,7),
+ longitude NUMERIC(10,7),
+ schedule TEXT,
+ contact TEXT,
+ note TEXT,
+ active BOOLEAN NOT NULL DEFAULT TRUE,
+ created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ CHECK ((latitude IS NULL AND longitude IS NULL) OR (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180))
+);
+CREATE INDEX IF NOT EXISTS idx_eco_points_active ON eco_collection_points(active,locality);
+CREATE TABLE IF NOT EXISTS eco_events (
+ id BIGSERIAL PRIMARY KEY,
+ title TEXT NOT NULL CHECK(length(btrim(title)) BETWEEN 3 AND 140),
+ description TEXT NOT NULL CHECK(length(btrim(description)) BETWEEN 10 AND 1600),
+ event_date TIMESTAMPTZ NOT NULL,
+ locality TEXT,
+ address TEXT,
+ signup_url TEXT,
+ active BOOLEAN NOT NULL DEFAULT TRUE,
+ created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_eco_events_date ON eco_events(active,event_date);

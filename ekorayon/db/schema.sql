@@ -329,3 +329,40 @@ CREATE TABLE IF NOT EXISTS reward_requests (
  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_reward_requests_school ON reward_requests(school_id,status,created_at DESC);
+
+
+-- Районные экологические экспедиции и участие школ.
+CREATE TABLE IF NOT EXISTS eco_expeditions (
+ id BIGSERIAL PRIMARY KEY,
+ title_ru TEXT NOT NULL,
+ title_by TEXT NOT NULL,
+ description_ru TEXT NOT NULL,
+ description_by TEXT NOT NULL,
+ target_kg NUMERIC(12,2) NOT NULL DEFAULT 100 CHECK(target_kg>0),
+ points INTEGER NOT NULL DEFAULT 10 CHECK(points>=0),
+ starts_on DATE NOT NULL DEFAULT CURRENT_DATE,
+ ends_on DATE,
+ active BOOLEAN NOT NULL DEFAULT TRUE,
+ created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_eco_expeditions_active ON eco_expeditions(active,starts_on,ends_on);
+CREATE TABLE IF NOT EXISTS expedition_participants (
+ id BIGSERIAL PRIMARY KEY,
+ expedition_id BIGINT NOT NULL REFERENCES eco_expeditions(id) ON DELETE CASCADE,
+ school_id BIGINT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+ joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ UNIQUE(expedition_id,school_id)
+);
+CREATE TABLE IF NOT EXISTS expedition_submissions (
+ id BIGSERIAL PRIMARY KEY,
+ expedition_id BIGINT NOT NULL REFERENCES eco_expeditions(id) ON DELETE CASCADE,
+ school_id BIGINT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+ note TEXT NOT NULL CHECK(length(btrim(note)) BETWEEN 10 AND 1000),
+ status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+ reviewed_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+ reviewed_at TIMESTAMPTZ,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ UNIQUE(expedition_id,school_id)
+);
+CREATE INDEX IF NOT EXISTS idx_expedition_submissions_status ON expedition_submissions(status,created_at DESC);

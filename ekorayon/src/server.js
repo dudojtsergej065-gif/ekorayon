@@ -582,15 +582,32 @@ app.post('/teacher/students/import',requireTeacher,(req,res,next)=>{rosterUpload
  const skipped=duplicates+invalid+(names.length-added);
  redirectMsg(res,'/teacher-panel',`Загрузка завершена: добавлено ${added}, пропущено ${skipped}. Всего в списке класса: ${total.rows[0].count}.`);
  }catch(e){if(client)try{await client.query('ROLLBACK')}catch{};next(e)}finally{if(client)client.release();}});
-app.get('/teacher/entries/new',requireTeacher,async(req,res,next)=>{try{const m=await query('SELECT code,name FROM materials WHERE enabled=true ORDER BY name');res.render('teacher-entry-form',{title:'Новая запись класса',materials:m.rows});}catch(e){next(e)}});
+app.get('/teacher/entries/new',requireTeacher,async(req,res,next)=>{try{
+ const u=req.session.user;
+ const [m,students,cls]=await Promise.all([
+  query('SELECT code,name FROM materials WHERE enabled=true ORDER BY name'),
+  query('SELECT id,full_name FROM students WHERE class_id=$1 AND school_id=$2 ORDER BY normalized_name,full_name',[u.class_id,u.school_id]),
+  query('SELECT name FROM classes WHERE id=$1 AND school_id=$2 AND active=true',[u.class_id,u.school_id])
+ ]);
+ if(!cls.rowCount)return res.sendStatus(403);
+ res.render('teacher-entry-form',{title:'Новая запись',materials:m.rows,students:students.rows,className:cls.rows[0].name});
+ }catch(e){next(e)}});
 app.post('/teacher/entries',requireTeacher,async(req,res,next)=>{try{
- const q=Number(req.body.quantity),material=String(req.body.material_code||'');
+ const u=req.session.user,q=Number(req.body.quantity),material=String(req.body.material_code||'');
+ const recipient=String(req.body.recipient_type||'class');
  if(!Number.isFinite(q)||q<=0)return redirectMsg(res,'/teacher/entries/new','Укажите количество больше нуля.');
+ if(!['class','student'].includes(recipient))return redirectMsg(res,'/teacher/entries/new','Выберите, кто сдал вторсырьё.');
  const valid=await query('SELECT code FROM materials WHERE code=$1 AND enabled=true',[material]);if(!valid.rowCount)return redirectMsg(res,'/teacher/entries/new','Выберите вид вторсырья.');
- const ins=await query("INSERT INTO collection_entries(school_id,class_id,material_code,quantity,period_month,note,created_by) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id",[req.session.user.school_id,req.session.user.class_id,material,q,monthStart(req.body.period_month),String(req.body.note||'').slice(0,500)||null,req.session.user.id]);
- await query("INSERT INTO entry_history(entry_id,action,details,actor_id) VALUES($1,'created',$2,$3)",[ins.rows[0].id,JSON.stringify({quantity:q,material_code:material}),req.session.user.id]);
- await notify({schoolId:req.session.user.school_id,title:'Новая запись от учителя',body:'Классная запись ожидает проверки.'});
- await audit(req.session.user,'teacher_create_entry','collection_entries',ins.rows[0].id);
+ let studentName=null;
+ if(recipient==='student'){
+  const student=await query('SELECT full_name FROM students WHERE id=$1 AND class_id=$2 AND school_id=$3',[req.body.student_id,u.class_id,u.school_id]);
+  if(!student.rowCount)return redirectMsg(res,'/teacher/entries/new','Выберите ученика из списка своего класса.');
+  studentName=student.rows[0].full_name;
+ }
+ const ins=await query("INSERT INTO collection_entries(school_id,class_id,material_code,quantity,period_month,note,created_by,certificate_type,student_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id",[u.school_id,u.class_id,material,q,monthStart(req.body.period_month),String(req.body.note||'').slice(0,500)||null,u.id,recipient,studentName]);
+ await query("INSERT INTO entry_history(entry_id,action,details,actor_id) VALUES($1,'created',$2,$3)",[ins.rows[0].id,JSON.stringify({quantity:q,material_code:material,recipient_type:recipient,student_name:studentName}),u.id]);
+ await notify({schoolId:u.school_id,title:'Новая запись от учителя',body:recipient==='student'?('Ученик '+studentName+' сдал вторсырьё. Запись ожидает проверки.'):('Класс '+String(req.body.class_name||'')+' сдал вторсырьё. Запись ожидает проверки.')});
+ await audit(u,'teacher_create_entry','collection_entries',ins.rows[0].id,{recipient_type:recipient,student_name:studentName});
  res.redirect('/teacher-panel?message='+encodeURIComponent('Запись отправлена на проверку.'));
  }catch(e){next(e)}});
 app.get('/education-panel',requireAuth,async(req,res,next)=>{if(req.session.user.role!=='education_head')return res.status(403).render('error',{title:'Нет доступа',message:'Раздел доступен начальнику управления образования.'});try{

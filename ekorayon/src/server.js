@@ -380,7 +380,7 @@ app.post('/school/avatar',requireSchool,async(req,res,next)=>{try{
 app.get('/news/:id',async(req,res,next)=>{try{const r=await query(`SELECT n.*,s.name school_name FROM news n LEFT JOIN schools s ON s.id=n.school_id WHERE n.id=$1 AND n.status='published'`,[req.params.id]);if(!r.rowCount)return res.status(404).render('error',{title:'Не найдено',message:'Материал не найден.'});res.render('news-detail',{title:r.rows[0].title,item:r.rows[0]});}catch(e){next(e)}});
 
 // Регистрация учителей: доступ появляется только после одобрения заявки.
-app.get('/register-teacher',async(req,res,next)=>{try{const schools=await query("SELECT id,name,locality FROM schools WHERE status='active' ORDER BY name");res.render('teacher-register',{title:'Регистрация учителя',schools:schools.rows});}catch(e){next(e)}});
+app.get('/register-teacher',async(req,res,next)=>{try{const schools=await query("SELECT id,name,locality FROM schools WHERE status='active' ORDER BY name");res.render('teacher-register',{title:'Регистрация учителя',schools:schools.rows,success:null});}catch(e){next(e)}});
 app.post('/register-teacher',loginLimiter,async(req,res,next)=>{try{
  const name=String(req.body.name||'').trim(),email=String(req.body.email||'').trim().toLowerCase(),password=String(req.body.password||''),schoolId=Number(req.body.school_id),className=String(req.body.class_name||'').trim();
  const schools=await query("SELECT id,name,locality FROM schools WHERE status='active' ORDER BY name");
@@ -449,7 +449,8 @@ app.get('/deputy-panel',requireDeputy,async(req,res,next)=>{try{
  query("SELECT u.name,u.email,c.name class_name,u.active FROM users u LEFT JOIN classes c ON c.id=u.class_id WHERE u.school_id=$1 AND u.role='teacher' ORDER BY c.name",[sid]),
  query("SELECT COUNT(*)::int count FROM classes WHERE school_id=$1 AND active=true",[sid])
  ]);
- res.render('deputy-dashboard',{title:'Кабинет завуча',school:school.rows[0],requests:requests.rows,teachers:teachers.rows,classCount:classes.rows[0].count});
+ const pendingEntries=await query(`SELECT e.id,e.quantity,e.created_at,m.name material_name,c.name class_name FROM collection_entries e JOIN materials m ON m.code=e.material_code LEFT JOIN classes c ON c.id=e.class_id WHERE e.school_id=$1 AND e.status='pending' ORDER BY e.created_at DESC LIMIT 50`,[sid]);
+ res.render('deputy-dashboard',{title:'Кабинет завуча',school:school.rows[0],requests:requests.rows,teachers:teachers.rows,classCount:classes.rows[0].count,entries:pendingEntries.rows});
  }catch(e){next(e)}});
 app.post('/deputy/teacher-requests/:id',requireDeputy,async(req,res,next)=>{try{await reviewTeacherRequest(req,res,req.params.id,req.session.user.school_id);}catch(e){next(e)}});
 app.get('/teacher-panel',requireTeacher,async(req,res,next)=>{try{
@@ -593,10 +594,11 @@ app.post('/school/rewards/request',requireSchool,async(req,res,next)=>{let clien
 app.post('/school/support',requireSchool,async(req,res,next)=>{try{await query('INSERT INTO support_tickets(school_id,user_id,subject,message) VALUES($1,$2,$3,$4)',[req.session.user.school_id,req.session.user.id,req.body.subject,req.body.message]);res.redirect('/school-panel?message='+encodeURIComponent('Обращение в поддержку отправлено.'));}catch(e){next(e)}});
 
 // Admin review and management
-app.post('/admin/entries/:id/review',requireAdmin,async(req,res,next)=>{try{
+app.post('/admin/entries/:id/review',(req,res,next)=>{const role=req.session.user?.role;if(!['admin','staff','deputy'].includes(role))return res.status(403).render('error',{title:'Нет доступа',message:'Недостаточно прав для проверки записи.'});next();},async(req,res,next)=>{try{
  const {status,review_comment}=req.body;
  if(!['approved','correction'].includes(status))return redirectMsg(res,'/dashboard','Недопустимый статус.');
- const r=await query('UPDATE collection_entries SET status=$1,review_comment=$2,reviewed_by=$3,updated_at=NOW() WHERE id=$4 RETURNING school_id,material_code,quantity',[status,review_comment||null,req.session.user.id,req.params.id]);
+ const schoolScope=req.session.user.role==='deputy'?req.session.user.school_id:null;
+ const r=await query('UPDATE collection_entries SET status=$1,review_comment=$2,reviewed_by=$3,updated_at=NOW() WHERE id=$4 AND ($5::bigint IS NULL OR school_id=$5) RETURNING school_id,material_code,quantity',[status,review_comment||null,req.session.user.id,req.params.id,schoolScope]);
  if(!r.rowCount)return redirectMsg(res,'/dashboard','Запись не найдена.');
  const schoolId=r.rows[0].school_id;
  const safe=async(label,work)=>{try{await work()}catch(error){console.error('Дополнительное действие после проверки сбора ('+label+') не выполнено:',error.message)}};
@@ -621,7 +623,7 @@ app.post('/admin/entries/:id/review',requireAdmin,async(req,res,next)=>{try{
  await safe('история',()=>query('INSERT INTO entry_history(entry_id,action,details,actor_id) VALUES($1,$2,$3,$4)',[req.params.id,status,JSON.stringify({review_comment}),req.session.user.id]));
  await safe('уведомление',()=>notify({schoolId,title:status==='approved'?'Запись подтверждена':'Требуется исправление',body:review_comment||(status==='approved'?'Администрация подтвердила запись.':'Пожалуйста, исправьте запись и отправьте повторно.')}));
  await audit(req.session.user,'review_entry','collection_entries',req.params.id,{status});
- res.redirect('/dashboard?message='+encodeURIComponent(status==='approved'?'Запись подтверждена.':'Запись возвращена на исправление.'));
+ res.redirect((req.session.user.role==='deputy'?'/deputy-panel':'/dashboard')+'?message='+encodeURIComponent(status==='approved'?'Запись подтверждена.':'Запись возвращена на исправление.'));
 }catch(e){next(e)}});
 app.get('/admin/schools',requireAdmin,async(req,res,next)=>{try{const r=await query(`SELECT s.*,COUNT(DISTINCT u.id)::int users_count FROM schools s LEFT JOIN users u ON u.school_id=s.id GROUP BY s.id ORDER BY s.name`);res.render('admin-schools',{title:'Управление школами',schools:r.rows});}catch(e){next(e)}});
 app.get('/admin/schools/new',requireAdmin,(req,res)=>res.render('school-form',{title:'Добавить школу'}));

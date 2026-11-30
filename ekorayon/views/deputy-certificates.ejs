@@ -6,7 +6,7 @@
 <section class="cert-hero"><span class="eyebrow">НАГРАДНОЙ ЦЕНТР</span><h1>Грамоты школы</h1><p>Создавайте именные грамоты для учеников, классов и всей школы. Каждая грамота оформляется в фирменном стиле «ЭкоШколы Ошмяны» и доступна для печати в PDF.</p></section>
 <div class="cert-grid">
 <section class="cert-card"><h2>＋ Новая грамота</h2>
-<form method="post" action="/deputy/certificates">
+<form method="post" action="/deputy/certificates" data-school-name="<%= school.name %>">
 <label>Кому выдаём<select name="recipient_type" id="recipient-type"><option value="student">Ученику</option><option value="class">Классу</option><option value="school">Всю школу</option></select></label>
 <div id="student-field"><label>Ученик<select name="student_name" id="student-select"><option value="">Выберите ученика</option><% students.forEach(s=>{ %><option value="<%= s.full_name %>"><%= s.full_name %></option><% }) %></select></label></div>
 <div id="class-field" hidden><label>Класс<select id="class-select"><option value="">Выберите класс</option><% classes.forEach(c=>{ %><option value="<%= c.name %>"><%= c.name %></option><% }) %></select></label></div>

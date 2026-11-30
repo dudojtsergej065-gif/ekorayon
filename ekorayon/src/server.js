@@ -384,7 +384,7 @@ app.get('/register-teacher',async(req,res,next)=>{try{const schools=await query(
 app.post('/register-teacher',loginLimiter,async(req,res,next)=>{try{
  const name=String(req.body.name||'').trim(),email=String(req.body.email||'').trim().toLowerCase(),password=String(req.body.password||''),schoolId=Number(req.body.school_id),className=String(req.body.class_name||'').trim();
  const schools=await query("SELECT id,name,locality FROM schools WHERE status='active' ORDER BY name");
- if(name.length<3||!email||password.length<10||!Number.isInteger(schoolId)||className.length<1||className.length>40)return res.status(400).render('teacher-register',{title:'Регистрация учителя',schools:schools.rows,error:'Проверьте поля. Пароль должен содержать не менее 10 символов.'});
+ if(name.length<3||!email||password.length<10||!Number.isInteger(schoolId)||className.length<1||className.length>40)return res.status(400).render('teacher-register',{title:'Регистрация учителя',schools:schools.rows,success:null,error:'Проверьте поля. Пароль должен содержать не менее 10 символов.'});
  const school=await query("SELECT id FROM schools WHERE id=$1 AND status='active'",[schoolId]);if(!school.rowCount)return redirectMsg(res,'/register-teacher','Выберите действующую школу.');
  const exists=await query("SELECT id FROM users WHERE lower(email)=lower($1) UNION ALL SELECT id FROM teacher_registration_requests WHERE lower(email)=lower($1) AND status='pending' LIMIT 1",[email]);if(exists.rowCount)return redirectMsg(res,'/register-teacher','Этот адрес уже используется или ожидает подтверждения.');
  const hash=await bcrypt.hash(password,12);
@@ -661,7 +661,7 @@ app.get('/certificates/:id/pdf',requireAuth,async(req,res,next)=>{
     const u=req.session.user;
     const params=[req.params.id];
     let sql='SELECT * FROM certificates WHERE id=$1';
-    if(u.role==='school'){sql+=' AND school_id=$2';params.push(u.school_id);}
+    if(u.role==='school'||u.role==='deputy'){sql+=' AND school_id=$2';params.push(u.school_id);}else if(u.role==='teacher'){sql+=' AND 1=0';}
     const r=await query(sql,params);
     if(!r.rowCount)return res.status(404).render('error',{title:'Грамота не найдена',message:'Грамота не найдена или у вас нет доступа.'});
     const c=r.rows[0];

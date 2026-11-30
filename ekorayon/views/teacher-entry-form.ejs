@@ -1,1 +1,31 @@
-<%- include('partials/header') %><section class="form-wrap wide"><h1>Новая запись класса</h1><p class="muted">Запись будет привязана к вашему классу автоматически.</p><form method="post" action="/teacher/entries" class="panel form"><label>Вид вторсырья<select name="material_code" required><% materials.forEach(m=>{ %><option value="<%= m.code %>"><%= m.name %></option><% }) %></select></label><label>Количество, кг<input type="number" name="quantity" min="0.01" step="0.01" required></label><label>Месяц сбора<input type="date" name="period_month" required></label><label>Примечание<textarea name="note" rows="3" maxlength="500"></textarea></label><button class="btn primary">Отправить на проверку</button></form></section><%- include('partials/footer') %>
+<%- include('partials/header') %>
+<section class="form-wrap wide">
+ <h1>Новая запись о сборе</h1>
+ <p class="muted">Укажите, кто сдал вторсырьё: весь класс или конкретный ученик.</p>
+ <form method="post" action="/teacher/entries" class="panel form">
+  <fieldset class="stack-form">
+   <legend>Кто сдал вторсырьё?</legend>
+   <label class="choice-card"><input type="radio" name="recipient_type" value="class" checked> Весь класс — <strong><%= className %></strong></label>
+   <label class="choice-card"><input type="radio" name="recipient_type" value="student"> Один ученик</label>
+  </fieldset>
+  <div id="student-recipient" hidden>
+   <label for="student-id">Выберите ученика</label>
+   <select id="student-id" name="student_id">
+    <option value="">Выберите ученика из списка</option>
+    <% students.forEach(student=>{ %><option value="<%= student.id %>"><%= student.full_name %></option><% }) %>
+   </select>
+   <% if(!students.length){ %><p class="muted">Сначала добавьте учеников в разделе «Ученики моего класса».</p><% } %>
+  </div>
+  <label>Вид вторсырья
+   <select name="material_code" required><% materials.forEach(m=>{ %><option value="<%= m.code %>"><%= m.name %></option><% }) %></select>
+  </label>
+  <label>Количество, кг<input type="number" name="quantity" min="0.01" step="0.01" required></label>
+  <label>Месяц сбора<input type="date" name="period_month" required></label>
+  <label>Примечание<textarea name="note" rows="3" maxlength="500"></textarea></label>
+  <button class="btn primary">Отправить на проверку</button>
+ </form>
+</section>
+<script>
+(()=>{const radios=document.querySelectorAll('input[name="recipient_type"]');const box=document.getElementById('student-recipient');const select=document.getElementById('student-id');function update(){const student=document.querySelector('input[name="recipient_type"]:checked')?.value==='student';box.hidden=!student;if(select){select.required=student;select.disabled=!student;}}radios.forEach(r=>r.addEventListener('change',update));update();})();
+</script>
+<%- include('partials/footer') %>

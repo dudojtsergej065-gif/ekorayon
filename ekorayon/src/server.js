@@ -480,7 +480,7 @@ app.get('/education-panel',requireAuth,async(req,res,next)=>{if(req.session.user
  query("SELECT COALESCE(SUM(quantity),0)::numeric(14,2) total FROM collection_entries WHERE status='approved'"),
  query("SELECT COUNT(*)::int count FROM collection_entries WHERE status='pending'"),
  query("SELECT COUNT(*)::int count FROM users WHERE role='teacher' AND active=true"),
- query("SELECT s.id,s.name,s.locality,s.students,COUNT(DISTINCT c.id)::int class_count,COALESCE(SUM(e.quantity) FILTER (WHERE e.status='approved'),0)::numeric(14,2) approved_kg FROM schools s LEFT JOIN classes c ON c.school_id=s.id AND c.active=true LEFT JOIN collection_entries e ON e.school_id=s.id WHERE s.status='active' GROUP BY s.id ORDER BY s.name"),
+ query("SELECT s.id,s.name,s.locality,s.students,(SELECT COUNT(*)::int FROM classes c WHERE c.school_id=s.id AND c.active=true) class_count,(SELECT COALESCE(SUM(e.quantity),0)::numeric(14,2) FROM collection_entries e WHERE e.school_id=s.id AND e.status='approved') approved_kg FROM schools s WHERE s.status='active' ORDER BY s.name"),
  query("SELECT e.created_at,s.name school_name,c.name class_name,m.name material_name,e.quantity,e.status FROM collection_entries e JOIN schools s ON s.id=e.school_id JOIN materials m ON m.code=e.material_code LEFT JOIN classes c ON c.id=e.class_id ORDER BY e.created_at DESC LIMIT 15")
  ]);
  res.render('education-dashboard',{title:'Кабинет начальника управления образования',stats:{schools:schools.rows[0].count,classes:classes.rows[0].count,approved:approved.rows[0].total,pending:pending.rows[0].count,teachers:teachers.rows[0].count},schools:schoolList.rows,recent:recent.rows});

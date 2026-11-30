@@ -1141,4 +1141,14 @@ app.post('/admin/eco-events/:id/status',requireAdmin,async(req,res,next)=>{try{
 app.get('/city-builder',(req,res)=>res.render('city-builder',{title:'Город будущего'}));
 app.use((req,res)=>res.status(404).render('error',{title:'Страница не найдена',message:'Такой страницы нет. Проверьте адрес или вернитесь на главную.'}));
 app.use((err,req,res,next)=>{console.error(err);if(res.headersSent)return next(err);res.status(500).render('error',{title:'Ошибка сервера',message:process.env.NODE_ENV==='production'?'Произошла ошибка. Попробуйте позже.':err.message});});
-app.listen(PORT,()=>console.log(`ЭкоШкола Ошмяны listening on ${PORT}`));
+// Runtime migration: keep only paper and plastic available for new collections.
+(async()=>{
+ try{
+  await query("ALTER TABLE materials ADD COLUMN IF NOT EXISTS enabled BOOLEAN NOT NULL DEFAULT true");
+  await query("UPDATE materials SET enabled=(code IN ('paper','plastic'))");
+  app.listen(PORT,()=>console.log(`ЭкоШкола Ошмяны listening on ${PORT}`));
+ }catch(error){
+  console.error('Не удалось применить миграцию категорий вторсырья:',error);
+  process.exit(1);
+ }
+})();

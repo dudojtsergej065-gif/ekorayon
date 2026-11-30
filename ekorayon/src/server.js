@@ -1421,6 +1421,9 @@ app.use((err,req,res,next)=>{console.error(err);if(res.headersSent)return next(e
 // Runtime migration: keep only paper and plastic available for new collections.
 (async()=>{
  try{
+  await query("CREATE TABLE IF NOT EXISTS manual_certificates (id BIGSERIAL PRIMARY KEY,school_id BIGINT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,recipient_type TEXT NOT NULL CHECK(recipient_type IN ('student','class','school')),recipient_name TEXT NOT NULL,class_name TEXT,reason TEXT NOT NULL,achievement TEXT,created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+  await query("CREATE TABLE IF NOT EXISTS deputy_messages (id BIGSERIAL PRIMARY KEY,school_id BIGINT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,sender_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,sender_role TEXT NOT NULL CHECK(sender_role IN ('deputy','admin')),kind TEXT NOT NULL DEFAULT 'message' CHECK(kind IN ('message','news','task','info')),subject TEXT NOT NULL,body TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','answered','approved','rejected','revision')),admin_reply TEXT,replied_by BIGINT REFERENCES users(id) ON DELETE SET NULL,replied_at TIMESTAMPTZ,read_at TIMESTAMPTZ,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+  await query('CREATE INDEX IF NOT EXISTS idx_deputy_messages_school ON deputy_messages(school_id,created_at)');
   await query("ALTER TABLE materials ADD COLUMN IF NOT EXISTS enabled BOOLEAN NOT NULL DEFAULT true");
   await query("UPDATE materials SET enabled=(code IN ('paper','plastic'))");
   app.listen(PORT,()=>console.log(`ЭкоШкола Ошмяны listening on ${PORT}`));

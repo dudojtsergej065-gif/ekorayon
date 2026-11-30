@@ -57,6 +57,26 @@ function requireTeacher(req,res,next){if(!req.session.user||req.session.user.rol
 function redirectMsg(res,path,message){ res.redirect(path + (path.includes('?')?'&':'?') + 'message=' + encodeURIComponent(message)); }
 async function audit(user, action, entity=null, entityId=null, details={}) { try { await query('INSERT INTO audit_log(actor_id,action,entity,entity_id,details) VALUES($1,$2,$3,$4,$5)',[user?.id||null,action,entity,entityId,JSON.stringify(details)]); } catch(e){ console.error('audit:',e.message); } }
 async function notify({userId=null,schoolId=null,title,body}) { await query('INSERT INTO notifications(user_id,school_id,title,body) VALUES($1,$2,$3,$4)',[userId,schoolId,title,body]); }
+async function deleteCollectionEntry(entryId,schoolScope=null,classScope=null){
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  const found=await client.query(`SELECT id,school_id FROM collection_entries WHERE id=$1 AND ($2::bigint IS NULL OR school_id=$2) AND ($3::bigint IS NULL OR class_id=$3) FOR UPDATE`,[entryId,schoolScope,classScope]);
+  if(!found.rowCount){await client.query('ROLLBACK');return null;}
+  const schoolId=found.rows[0].school_id;
+  await client.query('DELETE FROM point_ledger WHERE entry_id=$1',[entryId]);
+  await client.query('DELETE FROM collection_entries WHERE id=$1',[entryId]);
+  const metrics=await client.query(`SELECT
+   (SELECT COALESCE(SUM(quantity),0) FROM collection_entries WHERE school_id=$1 AND status='approved' AND material_code IN ('paper','plastic')) kg,
+   (SELECT COALESCE(SUM(points),0) FROM point_ledger WHERE school_id=$1) points,
+   ((SELECT COUNT(*) FROM mission_submissions WHERE school_id=$1 AND status='approved')+(SELECT COUNT(*) FROM expedition_submissions WHERE school_id=$1 AND status='approved')) missions`,[schoolId]);
+  const m=metrics.rows[0];
+  await client.query(`DELETE FROM school_achievements sa USING eco_achievements a WHERE sa.achievement_id=a.id AND sa.school_id=$1 AND (a.threshold_kg>$2 OR a.threshold_points>$3 OR a.threshold_missions>$4)`,[schoolId,m.kg,m.points,m.missions]);
+  await client.query('COMMIT');
+  return {schoolId};
+ }catch(error){await client.query('ROLLBACK');throw error;}
+ finally{client.release();}
+}
 async function awardEligibleAchievements(schoolId){
  const metrics=await query(`SELECT
   (SELECT COALESCE(SUM(quantity),0) FROM collection_entries WHERE school_id=$1 AND status='approved') kg,
@@ -447,6 +467,37 @@ app.get('/deputy-panel',requireDeputy,async(req,res,next)=>{try{
  res.render('deputy-dashboard',{title:'Кабинет завуча',school:school.rows[0],requests:requests.rows,teachers:teachers.rows,classCount:classes.rows[0].count,entries:pendingEntries.rows});
  }catch(e){next(e)}});
 app.post('/deputy/teacher-requests/:id',requireDeputy,async(req,res,next)=>{try{await reviewTeacherRequest(req,res,req.params.id,req.session.user.school_id);}catch(e){next(e)}});
+app.get('/deputy/teachers/:id/edit',requireDeputy,async(req,res,next)=>{try{
+ const u=await query("SELECT id,name,email,role,school_id,class_id,active FROM users WHERE id=$1 AND role='teacher' AND school_id=$2",[req.params.id,req.session.user.school_id]);
+ if(!u.rowCount)return redirectMsg(res,'/deputy-panel','Учитель не найден в вашей школе.');
+ const classes=await query('SELECT id,school_id,name FROM classes WHERE school_id=$1 AND active=true ORDER BY name',[req.session.user.school_id]);
+ res.render('user-edit',{title:'Редактирование учителя',account:u.rows[0],schools:[],classes:classes.rows,action:'/deputy/teachers/'+u.rows[0].id+'/edit',deputyMode:true});
+}catch(e){next(e)}});
+app.post('/deputy/teachers/:id/edit',requireDeputy,async(req,res,next)=>{try{
+ const u=await query("SELECT id FROM users WHERE id=$1 AND role='teacher' AND school_id=$2",[req.params.id,req.session.user.school_id]);
+ if(!u.rowCount)return redirectMsg(res,'/deputy-panel','Учитель не найден в вашей школе.');
+ const name=String(req.body.name||'').trim(),email=String(req.body.email||'').trim().toLowerCase(),classId=Number(req.body.class_id),password=String(req.body.password||''),active=req.body.active==='on';
+ if(name.length<3||name.length>120||!/^\S+@\S+\.\S+$/.test(email)||(password&&password.length<10))return redirectMsg(res,'/deputy/teachers/'+req.params.id+'/edit','Проверьте ФИО, почту и пароль (не менее 10 символов).');
+ const cls=await query('SELECT id FROM classes WHERE id=$1 AND school_id=$2 AND active=true',[classId,req.session.user.school_id]);
+ if(!cls.rowCount)return redirectMsg(res,'/deputy/teachers/'+req.params.id+'/edit','Выберите действующий класс вашей школы.');
+ if(active){const busy=await query("SELECT id FROM users WHERE role='teacher' AND active=true AND class_id=$1 AND id<>$2",[classId,req.params.id]);if(busy.rowCount)return redirectMsg(res,'/deputy/teachers/'+req.params.id+'/edit','У этого класса уже есть активный учитель.');}
+ const hash=password?await bcrypt.hash(password,12):null;
+ if(hash)await query('UPDATE users SET name=$1,email=$2,class_id=$3,active=$4,password_hash=$5 WHERE id=$6 AND school_id=$7',[name,email,classId,active,hash,req.params.id,req.session.user.school_id]);
+ else await query('UPDATE users SET name=$1,email=$2,class_id=$3,active=$4 WHERE id=$5 AND school_id=$6',[name,email,classId,active,req.params.id,req.session.user.school_id]);
+ try{await query('DELETE FROM "session" WHERE sess->\'user\'->>\'id\'=$1',[String(req.params.id)]);}catch{}
+ await audit(req.session.user,'update_teacher','users',req.params.id,{class_id:classId,active});
+ redirectMsg(res,'/deputy-panel','Данные учителя обновлены. Ему нужно войти заново.');
+}catch(e){if(e.code==='23505')return redirectMsg(res,'/deputy-panel','Такой адрес электронной почты уже используется.');next(e)}});
+app.post('/deputy/teachers/:id/delete',requireDeputy,async(req,res,next)=>{try{
+ if(req.body.confirm!=='DELETE')return redirectMsg(res,'/deputy-panel','Подтвердите удаление учётной записи.');
+ const u=await query("SELECT id,email FROM users WHERE id=$1 AND role='teacher' AND school_id=$2",[req.params.id,req.session.user.school_id]);
+ if(!u.rowCount)return redirectMsg(res,'/deputy-panel','Учитель не найден в вашей школе.');
+ await query('DELETE FROM users WHERE id=$1 AND school_id=$2',[req.params.id,req.session.user.school_id]);
+ try{await query('DELETE FROM "session" WHERE sess->\'user\'->>\'id\'=$1',[String(req.params.id)]);}catch{}
+ await audit(req.session.user,'delete_teacher','users',req.params.id,{email:u.rows[0].email,school_id:req.session.user.school_id});
+ redirectMsg(res,'/deputy-panel','Учётная запись учителя удалена.');
+}catch(e){next(e)}});
+
 app.get('/teacher-panel',requireTeacher,async(req,res,next)=>{try{
  const u=req.session.user;
  const [cls,entries]=await Promise.all([
@@ -589,6 +640,33 @@ app.post('/school/rewards/request',requireSchool,async(req,res,next)=>{let clien
 }catch(e){if(client)try{await client.query('ROLLBACK')}catch{};next(e)}finally{if(client)client.release();}});
 app.post('/school/support',requireSchool,async(req,res,next)=>{try{await query('INSERT INTO support_tickets(school_id,user_id,subject,message) VALUES($1,$2,$3,$4)',[req.session.user.school_id,req.session.user.id,req.body.subject,req.body.message]);res.redirect('/school-panel?message='+encodeURIComponent('Обращение в поддержку отправлено.'));}catch(e){next(e)}});
 
+// Удаление сбора: удаляем связанные начисления и грамоту, затем пересчитываем достижения.
+app.post('/admin/entries/:id/delete',async(req,res,next)=>{
+ const role=req.session.user?.role;
+ if(!['admin','staff','deputy'].includes(role))return res.status(403).render('error',{title:'Нет доступа',message:'Недостаточно прав для удаления сбора.'});
+ try{
+  if(req.body.confirm!=='DELETE')return redirectMsg(res,role==='deputy'?'/deputy-panel':'/dashboard','Подтвердите удаление записи.');
+  const scope=role==='deputy'?req.session.user.school_id:null;
+  const deleted=await deleteCollectionEntry(req.params.id,scope);
+  if(!deleted)return redirectMsg(res,role==='deputy'?'/deputy-panel':'/dashboard','Запись не найдена или относится к другой школе.');
+  await audit(req.session.user,'delete_collection_entry','collection_entries',req.params.id,{school_id:deleted.schoolId});
+  return redirectMsg(res,role==='deputy'?'/deputy-panel':'/dashboard','Запись сбора удалена, связанные баллы и грамота аннулированы.');
+ }catch(e){next(e)}
+});
+app.post('/entries/:id/delete',requireSchool,async(req,res,next)=>{try{
+ if(req.body.confirm!=='DELETE')return redirectMsg(res,'/school-panel','Подтвердите удаление записи.');
+ const deleted=await deleteCollectionEntry(req.params.id,req.session.user.school_id);
+ if(!deleted)return redirectMsg(res,'/school-panel','Запись не найдена.');
+ await audit(req.session.user,'delete_collection_entry','collection_entries',req.params.id,{school_id:deleted.schoolId});
+ redirectMsg(res,'/school-panel','Запись сбора удалена.');
+}catch(e){next(e)}});
+app.post('/teacher/entries/:id/delete',requireTeacher,async(req,res,next)=>{try{
+ if(req.body.confirm!=='DELETE')return redirectMsg(res,'/teacher-panel','Подтвердите удаление записи.');
+ const deleted=await deleteCollectionEntry(req.params.id,req.session.user.school_id,req.session.user.class_id);
+ if(!deleted)return redirectMsg(res,'/teacher-panel','Запись не найдена или относится к другому классу.');
+ await audit(req.session.user,'delete_collection_entry','collection_entries',req.params.id,{school_id:deleted.schoolId,class_id:req.session.user.class_id});
+ redirectMsg(res,'/teacher-panel','Запись сбора удалена.');
+}catch(e){next(e)}});
 // Admin review and management
 app.post('/admin/entries/:id/review',(req,res,next)=>{const role=req.session.user?.role;if(!['admin','staff','deputy'].includes(role))return res.status(403).render('error',{title:'Нет доступа',message:'Недостаточно прав для проверки записи.'});next();},async(req,res,next)=>{try{
  const {status,review_comment}=req.body;
@@ -627,6 +705,43 @@ app.post('/admin/schools',requireAdmin,async(req,res,next)=>{try{const {name,add
 app.post('/admin/schools/:id/status',requireMainAdmin,async(req,res,next)=>{try{const status=req.body.status;if(!['active','paused','archived'].includes(status))return redirectMsg(res,'/admin/schools','Недопустимый статус.');await query('UPDATE schools SET status=$1 WHERE id=$2',[status,req.params.id]);await audit(req.session.user,'change_school_status','schools',req.params.id,{status});res.redirect('/admin/schools?message='+encodeURIComponent('Статус школы обновлён.'));}catch(e){next(e)}});
 app.post('/admin/schools/:id/delete',requireMainAdmin,async(req,res,next)=>{try{if(req.body.confirm!=='DELETE')return redirectMsg(res,'/admin/schools','Для удаления требуется подтверждение.');await query('DELETE FROM schools WHERE id=$1',[req.params.id]);await audit(req.session.user,'delete_school','schools',req.params.id);res.redirect('/admin/schools?message='+encodeURIComponent('Школа и связанные данные удалены.'));}catch(e){next(e)}});
 app.get('/admin/users',requireMainAdmin,async(req,res,next)=>{try{const r=await query("SELECT u.id,u.name,u.email,u.role,u.active,s.name school_name,c.name class_name FROM users u LEFT JOIN schools s ON s.id=u.school_id LEFT JOIN classes c ON c.id=u.class_id ORDER BY CASE u.role WHEN 'education_head' THEN 1 WHEN 'deputy' THEN 2 ELSE 3 END,u.name");res.render('admin-users',{title:'Управление пользователями',accounts:r.rows});}catch(e){next(e)}});
+app.get('/admin/users/:id/edit',requireMainAdmin,async(req,res,next)=>{try{
+ const u=await query("SELECT id,name,email,role,school_id,class_id,active FROM users WHERE id=$1",[req.params.id]);
+ if(!u.rowCount||['admin','staff'].includes(u.rows[0].role)||Number(u.rows[0].id)===Number(req.session.user.id))return redirectMsg(res,'/admin/users','Эту учётную запись нельзя редактировать здесь.');
+ const [schools,classes]=await Promise.all([query("SELECT id,name FROM schools WHERE status='active' ORDER BY name"),query("SELECT id,school_id,name FROM classes WHERE active=true ORDER BY school_id,name")]);
+ res.render('user-edit',{title:'Редактирование аккаунта',account:u.rows[0],schools:schools.rows,classes:classes.rows,action:'/admin/users/'+u.rows[0].id+'/edit',deputyMode:false});
+}catch(e){next(e)}});
+app.post('/admin/users/:id/edit',requireMainAdmin,async(req,res,next)=>{try{
+ const current=await query('SELECT id,role FROM users WHERE id=$1',[req.params.id]);
+ if(!current.rowCount||['admin','staff'].includes(current.rows[0].role)||Number(current.rows[0].id)===Number(req.session.user.id))return redirectMsg(res,'/admin/users','Эту учётную запись нельзя редактировать здесь.');
+ const name=String(req.body.name||'').trim(),email=String(req.body.email||'').trim().toLowerCase(),role=String(req.body.role||''),schoolId=req.body.school_id?Number(req.body.school_id):null,classId=req.body.class_id?Number(req.body.class_id):null,password=String(req.body.password||''),active=req.body.active==='on';
+ if(name.length<3||name.length>120||!/^\S+@\S+\.\S+$/.test(email)||!['school','education_head','deputy','teacher'].includes(role)||(password&&password.length<10))return redirectMsg(res,'/admin/users/'+req.params.id+'/edit','Проверьте ФИО, почту, роль и пароль (не менее 10 символов).');
+ if(['school','deputy','teacher'].includes(role)&&!schoolId)return redirectMsg(res,'/admin/users/'+req.params.id+'/edit','Для этой роли нужно выбрать школу.');
+ if(role==='education_head'&&(schoolId||classId))return redirectMsg(res,'/admin/users/'+req.params.id+'/edit','Начальник управления не привязывается к школе или классу.');
+ if(role!=='teacher'&&classId)return redirectMsg(res,'/admin/users/'+req.params.id+'/edit','Класс можно назначить только учителю.');
+ if(schoolId){const school=await query("SELECT id FROM schools WHERE id=$1 AND status='active'",[schoolId]);if(!school.rowCount)return redirectMsg(res,'/admin/users/'+req.params.id+'/edit','Выбранная школа не найдена или неактивна.');}
+ if(role==='teacher'){
+  const cls=await query('SELECT id FROM classes WHERE id=$1 AND school_id=$2 AND active=true',[classId,schoolId]);
+  if(!cls.rowCount)return redirectMsg(res,'/admin/users/'+req.params.id+'/edit','Выберите действующий класс этой школы.');
+  if(active){const busy=await query("SELECT id FROM users WHERE role='teacher' AND active=true AND class_id=$1 AND id<>$2",[classId,req.params.id]);if(busy.rowCount)return redirectMsg(res,'/admin/users/'+req.params.id+'/edit','У этого класса уже есть активный учитель.');}
+ }
+ const hash=password?await bcrypt.hash(password,12):null;
+ if(hash)await query('UPDATE users SET name=$1,email=$2,role=$3,school_id=$4,class_id=$5,active=$6,password_hash=$7 WHERE id=$8',[name,email,role,schoolId,role==='teacher'?classId:null,active,hash,req.params.id]);
+ else await query('UPDATE users SET name=$1,email=$2,role=$3,school_id=$4,class_id=$5,active=$6 WHERE id=$7',[name,email,role,schoolId,role==='teacher'?classId:null,active,req.params.id]);
+ try{await query('DELETE FROM "session" WHERE sess->\'user\'->>\'id\'=$1',[String(req.params.id)]);}catch{}
+ await audit(req.session.user,'update_user','users',req.params.id,{role,school_id:schoolId,class_id:classId,active});
+ redirectMsg(res,'/admin/users','Учётная запись обновлена. Пользователю нужно войти заново.');
+}catch(e){if(e.code==='23505')return redirectMsg(res,'/admin/users','Такой адрес электронной почты уже используется.');next(e)}});
+app.post('/admin/users/:id/delete',requireMainAdmin,async(req,res,next)=>{try{
+ const target=await query('SELECT id,role,email FROM users WHERE id=$1',[req.params.id]);
+ if(!target.rowCount||['admin','staff'].includes(target.rows[0].role)||Number(target.rows[0].id)===Number(req.session.user.id))return redirectMsg(res,'/admin/users','Эту учётную запись нельзя удалить.');
+ if(req.body.confirm!=='DELETE')return redirectMsg(res,'/admin/users','Подтвердите удаление учётной записи.');
+ await query('DELETE FROM users WHERE id=$1',[req.params.id]);
+ try{await query('DELETE FROM "session" WHERE sess->\'user\'->>\'id\'=$1',[String(req.params.id)]);}catch{}
+ await audit(req.session.user,'delete_user','users',req.params.id,{email:target.rows[0].email,role:target.rows[0].role});
+ redirectMsg(res,'/admin/users','Учётная запись удалена.');
+}catch(e){next(e)}});
+
 app.get('/admin/users/new',requireMainAdmin,async(req,res,next)=>{try{const s=await query("SELECT id,name FROM schools WHERE status='active' ORDER BY name");res.render('user-form',{title:'Создать аккаунт',schools:s.rows});}catch(e){next(e)}});
 app.post('/admin/users',requireMainAdmin,async(req,res,next)=>{try{
  const name=String(req.body.name||'').trim(),email=String(req.body.email||'').trim().toLowerCase(),password=String(req.body.password||''),role=String(req.body.role||''),schoolId=req.body.school_id?Number(req.body.school_id):null;

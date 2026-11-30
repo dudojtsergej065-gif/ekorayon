@@ -99,10 +99,10 @@ function ecoBotAnswer(question){
  const choose=(items)=>items[Math.abs([...q].reduce((n,c)=>n+c.charCodeAt(0),0))%items.length];
  if(has('привет','здравствуй','добрый день','доброе утро','добрый вечер','салам')) return choose([
   'Привет! 🌱 Рад помочь. Можем разобраться с сортировкой, придумать экоакцию или обсудить экологическую проблему. Что хочешь узнать?',
-  'Здравствуй! Я ЭКОБОТ ЭКОРАЙОНА. Напиши вопрос своими словами — постараюсь подсказать!',
+  'Здравствуй! Я ЭКОБОТ ЭкоШколы Ошмяны. Напиши вопрос своими словами — постараюсь подсказать!',
   'Привет-привет! ♻️ Какую экологическую задачу решаем сегодня?'
  ]);
- if(has('кто ты','что ты умеешь','помощник','эко-бот','экобот')) return 'Я ЭКОБОТ 🌱 — бесплатный помощник платформы ЭКОРАЙОНА. Подсказываю по сортировке отходов, школьным экоакциям, заданиям и работе сайта. Я использую встроенную базу знаний, поэтому не вижу личные данные, текущие баллы и закрытую статистику.';
+ if(has('кто ты','что ты умеешь','помощник','эко-бот','экобот')) return 'Я ЭКОБОТ 🌱 — бесплатный помощник платформы ЭкоШколы Ошмяны. Подсказываю по сортировке отходов, школьным экоакциям, заданиям и работе сайта. Я использую встроенную базу знаний, поэтому не вижу личные данные, текущие баллы и закрытую статистику.';
  if(has('батаре','аккумулятор','электрон','телефон','ламп')) return '🔋 **Батарейки и электроника**\n\nНе выбрасывай их в обычный мусор: сдавай в специальные пункты приёма. Не разбирай устройства и не вскрывай батареи. Попроси взрослого помочь найти официальный пункт сбора.\n\nПочему это важно: отдельный сбор позволяет безопаснее обращаться с такими отходами и возвращать часть материалов в переработку.';
  if(has('макулатур','бумаг','картон','тетрад')) return '📚 **Бумага и макулатура**\n\n1. Отложи чистую и сухую бумагу и картон.\n2. Удали пластиковые файлы, обложки и скрепки, если этого требуют правила пункта приёма.\n3. Не смешивай бумагу с пищевыми отходами.\n4. Передай собранное организаторам или в пункт приёма.\n\nМокрая, жирная и сильно загрязнённая бумага обычно не подходит. Уточни местные правила.';
  if(has('стекл','банку','стеклян')) return '🫙 **Стекло**\n\nБутылки и банки обычно собирают отдельно. Опорожни тару и следуй указаниям контейнера. Не пытайся самостоятельно собирать осколки — попроси взрослого.\n\nВажно: керамика, зеркала и оконное стекло могут приниматься по другим правилам, не клади их в контейнер для бутылок без проверки.';
@@ -113,7 +113,7 @@ function ecoBotAnswer(question){
   '🌱 **Идея: экологический патруль**\n\nНебольшие команды изучают, правильно ли подписаны контейнеры в школе, готовят понятные памятки и предлагают улучшения администрации. Не трогайте мусор руками и не открывайте неизвестные ёмкости. Итогом может стать карта школьных точек раздельного сбора.',
   '🏫 **Идея: эко-квиз между классами**\n\nПодготовьте 10–15 вопросов о переработке, проведите короткую игру на перемене и добавьте практический раунд: определить, к какой фракции относится чистая упаковка. Проверяйте ответы по местным правилам приёма.'
  ]);
- if(has('балл','рейтинг','место','начисл','очки')) return '🏆 **Баллы и рейтинг ЭКОРАЙОНА**\n\nБаллы зависят от утверждённых администрацией тарифов и подтверждённых результатов. Я не подключён к базе начислений, поэтому не могу увидеть точный баланс или место школы. Открой раздел «Рейтинги» либо уточни у ответственного администратора. Если хочешь, могу объяснить, как обычно устроена система начисления баллов.';
+ if(has('балл','рейтинг','место','начисл','очки')) return '🏆 **Баллы и рейтинг ЭкоШколы Ошмяны**\n\nБаллы зависят от утверждённых администрацией тарифов и подтверждённых результатов. Я не подключён к базе начислений, поэтому не могу увидеть точный баланс или место школы. Открой раздел «Рейтинги» либо уточни у ответственного администратора. Если хочешь, могу объяснить, как обычно устроена система начисления баллов.';
  if(has('задани','мисси','экозадан','выполнить')) return '🎯 **Как выполнить эко-задание**\n\n1. Открой раздел «Эко-задания».\n2. Выбери доступное задание и прочитай условия.\n3. Выполни его безопасным способом; если нужно работать с отходами или оборудованием, попроси взрослого помочь.\n4. Отправь результат и подтверждение так, как указано на странице задания.\n\nПосле отправки дождись проверки, если она предусмотрена.';
  if(has('спасибо','благодар')) return choose(['Пожалуйста! 🌿 Здорово, что интересуешься экологией.','Рад, что пригодилось! Пусть полезных экоидей становится больше. ♻️','Всегда пожалуйста! Если появится новый вопрос, попробуем разобраться.']);
  if(has('факт','интересн')) return choose([
@@ -122,7 +122,7 @@ function ecoBotAnswer(question){
   '♻️ Экофакт: самый экологичный предмет часто тот, который не пришлось покупать заново — повторное использование помогает сократить количество отходов.'
  ]);
  const topic=words.filter(w=>w.length>3).slice(0,5).join(', ');
- return 'Спасибо за вопрос: «'+original.slice(0,180)+'». 🌿\n\nВ моей бесплатной базе пока нет отдельной инструкции именно по этой теме'+(topic?' (ключевые слова: '+topic+')':'')+'. Я могу уверенно подсказать по сортировке бумаги, пластика и стекла, сбору батареек, школьным экоакциям, заданиям и общим правилам ЭКОРАЙОНА. Базу знаний можно расширить под новые вопросы.';
+ return 'Спасибо за вопрос: «'+original.slice(0,180)+'». 🌿\n\nВ моей бесплатной базе пока нет отдельной инструкции именно по этой теме'+(topic?' (ключевые слова: '+topic+')':'')+'. Я могу уверенно подсказать по сортировке бумаги, пластика и стекла, сбору батареек, школьным экоакциям, заданиям и общим правилам ЭкоШколы Ошмяны. Базу знаний можно расширить под новые вопросы.';
 }
 app.get('/assistant',(req,res)=>res.render('assistant',{title:req.session.lang==='by'?'Эка-памочнік':'Эко-помощник',assistantEnabled:true}));
 app.post('/api/assistant',assistantLimiter,(req,res)=>{
@@ -132,7 +132,7 @@ app.post('/api/assistant',assistantLimiter,(req,res)=>{
  res.json({answer:ecoBotAnswer(last.content.slice(0,2500))});
 });
 
-app.get('/health',(req,res)=>res.json({ok:true,service:'ЭКОРАЙОН'}));
+app.get('/health',(req,res)=>res.json({ok:true,service:'ЭкоШкола Ошмяны'}));
 app.get('/language/:lang',(req,res)=>{ if(['ru','by'].includes(req.params.lang)) req.session.lang=req.params.lang; res.redirect('back'); });
 app.get('/', async (req,res,next)=>{
  try {
@@ -144,7 +144,7 @@ app.get('/', async (req,res,next)=>{
    query(`SELECT n.*,s.name school_name FROM news n LEFT JOIN schools s ON s.id=n.school_id WHERE n.status='published' ORDER BY n.created_at DESC LIMIT 4`),
    loadPulseEvents(3)
   ]);
-  res.render('home',{title:'ЭКОРАЙОН',total:totals.rows[0].total,schoolCount:schools.rows[0].count,classCount:classes.rows[0].count,leaders:leaders.rows,news:news.rows,pulseEvents});
+  res.render('home',{title:'ЭкоШкола Ошмяны',total:totals.rows[0].total,schoolCount:schools.rows[0].count,classCount:classes.rows[0].count,leaders:leaders.rows,news:news.rows,pulseEvents});
  } catch(e){next(e)}
 });
 app.get('/mission-earth',async(req,res,next)=>{try{
@@ -164,7 +164,7 @@ app.get('/mission-earth',async(req,res,next)=>{try{
  res.render('mission-earth',{title:'Миссия «Земля»',total,schoolCount:schools.rows[0].count,classCount:classes.rows[0].count,missionCount:missions.rows[0].count,leaders:leaders.rows,maxLeader,nextMilestone,progress,milestones});
  }catch(e){next(e)}});
 app.get('/future-professions',(req,res)=>res.render('future-professions',{title:'Профессии будущего'}));
-app.get('/about',(req,res)=>res.render('page',{title:req.session.lang==='by'?'Пра праект':'О проекте',body:req.session.lang==='by'?'ЭКАРАЁН аб’ядноўвае школы раёна ў агульнай экалагічнай ініцыятыве. Мы ўлічваем збор другаснай сыравіны, дзелімся вынікамі і падтрымліваем адказнае стаўленне да навакольнага асяроддзя.':'ЭКОРАЙОН объединяет школы района в общей экологической инициативе. Мы учитываем фактический сбор вторсырья, делимся результатами и поддерживаем ответственное отношение к окружающей среде.'}));
+app.get('/about',(req,res)=>res.render('page',{title:req.session.lang==='by'?'Пра праект':'О проекте',body:req.session.lang==='by'?'ЭкаШкола Ашмяны аб’ядноўвае школы раёна ў агульнай экалагічнай ініцыятыве. Мы ўлічваем збор другаснай сыравіны, дзелімся вынікамі і падтрымліваем адказнае стаўленне да навакольнага асяроддзя.':'ЭкоШкола Ошмяны объединяет школы района в общей экологической инициативе. Мы учитываем фактический сбор вторсырья, делимся результатами и поддерживаем ответственное отношение к окружающей среде.'}));
 app.get('/rules',(req,res)=>{const by=req.session.lang==='by';const sections=by?[
 {heading:'Хто можа ўдзельнічаць',text:'Да праекта далучаюцца школы і адукацыйныя ўстановы раёна. Ад кожнай школы пажадана вызначыць адказнага дарослага каардынатара, які працуе з кабінетам і правярае даныя перад адпраўкай.'},
 {heading:'Як далучыцца',text:'Адпраўце заяўку на рэгістрацыю школы. Адміністрацыя праверыць інфармацыю і звяжацца з указаным кантактам. Пасля стварэння ўліковага запісу адказны прадстаўнік атрымае даныя для ўваходу.'},
@@ -254,7 +254,7 @@ async function loadPulseEvents(limit=30){
   JOIN eco_missions m ON m.id=ms.mission_id
   WHERE ms.status='approved' AND s.status='active'
   UNION ALL
-  SELECT 'news',n.created_at,COALESCE(s.name,'ЭКОРАЙОН'),n.title,
+  SELECT 'news',n.created_at,COALESCE(s.name,'ЭкоШкола Ошмяны'),n.title,
    COALESCE(n.category,'Новости'),'/news/'||n.id::text
   FROM news n LEFT JOIN schools s ON s.id=n.school_id WHERE n.status='published'
  ) events ORDER BY happened_at DESC NULLS LAST LIMIT $1`,[limit]);
@@ -270,7 +270,7 @@ app.get('/pulse',async(req,res,next)=>{try{
   (SELECT COUNT(*)::int FROM mission_submissions WHERE status='approved') missions`);
  const kind=['all','collection','mission','achievement','news'].includes(req.query.type)?req.query.type:'all';
  const filtered=kind==='all'?events:events.filter(e=>e.kind===kind);
- res.render('pulse',{title:req.session.lang==='by'?'Пульс ЭКАРАЁНА':'Пульс ЭКОРАЙОНА',events:filtered,stats:stats.rows[0],activeType:kind});
+ res.render('pulse',{title:req.session.lang==='by'?'Пульс ЭкаШколы Ашмяны':'Пульс ЭкоШколы Ошмяны',events:filtered,stats:stats.rows[0],activeType:kind});
 }catch(e){next(e)}});
 
 app.get('/news-list',async(req,res,next)=>{try{const r=await query("SELECT n.*,s.name school_name FROM news n LEFT JOIN schools s ON s.id=n.school_id WHERE n.status='published' ORDER BY n.created_at DESC");res.render('news-list',{title:'Новости и мероприятия',items:r.rows});}catch(e){next(e)}});
@@ -657,7 +657,7 @@ app.post('/admin/feedback/:id/status',requireAdmin,async(req,res,next)=>{try{awa
 app.post('/admin/tickets/:id/reply',requireAdmin,async(req,res,next)=>{try{await query("UPDATE support_tickets SET admin_reply=$1,status='answered',updated_at=NOW() WHERE id=$2 RETURNING school_id",[req.body.reply,req.params.id]);const r=await query('SELECT school_id FROM support_tickets WHERE id=$1',[req.params.id]);if(r.rowCount)await notify({schoolId:r.rows[0].school_id,title:'Ответ технической поддержки',body:'На ваше обращение поступил ответ.'});res.redirect('/admin/inbox');}catch(e){next(e)}});
 app.get('/notifications',requireAuth,async(req,res,next)=>{try{const u=req.session.user;const r=await query('SELECT * FROM notifications WHERE user_id=$1 OR (user_id IS NULL AND ($2::bigint IS NOT NULL AND school_id=$2)) ORDER BY created_at DESC LIMIT 100',[u.id,u.school_id]);await query('UPDATE notifications SET read_at=NOW() WHERE user_id=$1 OR (user_id IS NULL AND school_id=$2)',[u.id,u.school_id]);res.render('notifications',{title:'Уведомления',items:r.rows});}catch(e){next(e)}});
 
-// Скачать грамоту: праздничный PDF в фирменном стиле ЭКОРАЙОН.
+// Скачать грамоту: праздничный PDF в фирменном стиле ЭкоШкола Ошмяны.
 app.get('/certificates/:id/pdf',requireAuth,async(req,res,next)=>{
   try{
     const u=req.session.user;
@@ -667,7 +667,7 @@ app.get('/certificates/:id/pdf',requireAuth,async(req,res,next)=>{
     const r=await query(sql,params);
     if(!r.rowCount)return res.status(404).render('error',{title:'Грамота не найдена',message:'Грамота не найдена или у вас нет доступа.'});
     const c=r.rows[0];
-    const doc=new PDFDocument({size:'A4',layout:'landscape',margin:0,info:{Title:'Грамота ЭКОРАЙОН',Author:'ЭКОРАЙОН',Subject:'Награда за вклад в экологию'}});
+    const doc=new PDFDocument({size:'A4',layout:'landscape',margin:0,info:{Title:'Грамота ЭкоШкола Ошмяны',Author:'ЭкоШкола Ошмяны',Subject:'Награда за вклад в экологию'}});
     res.setHeader('Content-Type','application/pdf');
     res.setHeader('Content-Disposition',`inline; filename="ekorayon-certificate-${c.id}.pdf"`);
     res.setHeader('Cache-Control','private, no-store');
@@ -735,7 +735,7 @@ app.get('/certificates/:id/pdf',requireAuth,async(req,res,next)=>{
     doc.moveTo(105,signY).lineTo(285,signY).lineWidth(1).stroke(green);
     doc.moveTo(W-285,signY).lineTo(W-105,signY).stroke(green);
     doc.fontSize(9).fillColor(muted).text('Представитель школы',105,signY+8,{width:180,align:'center'});
-    doc.text('ЭКОРАЙОН',W-285,signY+8,{width:180,align:'center'});
+    doc.text('ЭкоШкола Ошмяны',W-285,signY+8,{width:180,align:'center'});
     doc.fontSize(8).fillColor(muted).text(`№ ${c.serial_number||('ЭР-'+c.id)}     •     ${new Date(c.created_at).toLocaleDateString('ru-RU')}`,0,H-48,{width:W,align:'center'});
     doc.end();
   }catch(e){next(e)}
@@ -743,7 +743,7 @@ app.get('/certificates/:id/pdf',requireAuth,async(req,res,next)=>{
 
 // Reports: current totals, downloadable PDF and Excel exports
 app.get('/reports',requireAuth,async(req,res,next)=>{try{const sid=req.session.user.role==='school'?req.session.user.school_id:null;const monthInput=/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(String(req.query.month||''))?String(req.query.month):new Date().toISOString().slice(0,7);const period=monthStart(monthInput);const r=await query(`SELECT s.id,s.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) total FROM schools s LEFT JOIN collection_entries e ON e.school_id=s.id AND e.status='approved' AND e.period_month=$2 WHERE ($1::bigint IS NULL OR s.id=$1) GROUP BY s.id ORDER BY s.name`,[sid,period]);res.render('reports',{title:'Отчёты',rows:r.rows,month:monthInput});}catch(e){next(e)}});
-app.get('/reports/pdf/:schoolId',requireAuth,async(req,res,next)=>{try{const sid=req.session.user.role==='school'?req.session.user.school_id:Number(req.params.schoolId);if(req.session.user.role==='school'&&sid!==req.session.user.school_id)return res.sendStatus(403);const monthInput=/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(String(req.query.month||''))?String(req.query.month):new Date().toISOString().slice(0,7);const period=monthStart(monthInput);const s=await query('SELECT * FROM schools WHERE id=$1',[sid]);if(!s.rowCount)return res.sendStatus(404);const data=await query(`SELECT m.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) total FROM materials m LEFT JOIN collection_entries e ON e.material_code=m.code AND e.school_id=$1 AND e.status='approved' AND e.period_month=$2 GROUP BY m.code,m.name ORDER BY m.name`,[sid,period]);const doc=new PDFDocument({margin:50});res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition',`attachment; filename="otchet-shkoly-ekorayon-${sid}-${monthInput}.pdf"`);doc.pipe(res);doc.font(__dirname + '/../public/fonts/DejaVuSans.ttf');doc.fontSize(18).text('ЭКОРАЙОН — ОТЧЁТ ШКОЛЫ',{align:'center'});doc.moveDown();doc.fontSize(12).text(`Школа: ${s.rows[0].name}`);doc.text(`Адрес: ${s.rows[0].address||'—'}`);doc.text(`Отчётный месяц: ${monthInput}`);doc.text(`Дата формирования: ${new Date().toLocaleDateString('ru-RU')}`);doc.moveDown().text('Подтверждённый сбор вторсырья (кг):');data.rows.forEach(x=>doc.text(`${x.name}: ${x.total} кг`));doc.moveDown().fontSize(11).text(`Директор: ${s.rows[0].director||'____________________'}`);doc.text('Ответственный: ____________________');doc.text('Подпись: ____________________      Печать: ____________________');doc.end();}catch(e){next(e)}});
+app.get('/reports/pdf/:schoolId',requireAuth,async(req,res,next)=>{try{const sid=req.session.user.role==='school'?req.session.user.school_id:Number(req.params.schoolId);if(req.session.user.role==='school'&&sid!==req.session.user.school_id)return res.sendStatus(403);const monthInput=/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(String(req.query.month||''))?String(req.query.month):new Date().toISOString().slice(0,7);const period=monthStart(monthInput);const s=await query('SELECT * FROM schools WHERE id=$1',[sid]);if(!s.rowCount)return res.sendStatus(404);const data=await query(`SELECT m.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) total FROM materials m LEFT JOIN collection_entries e ON e.material_code=m.code AND e.school_id=$1 AND e.status='approved' AND e.period_month=$2 GROUP BY m.code,m.name ORDER BY m.name`,[sid,period]);const doc=new PDFDocument({margin:50});res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition',`attachment; filename="otchet-shkoly-ekorayon-${sid}-${monthInput}.pdf"`);doc.pipe(res);doc.font(__dirname + '/../public/fonts/DejaVuSans.ttf');doc.fontSize(18).text('ЭкоШкола Ошмяны — ОТЧЁТ ШКОЛЫ',{align:'center'});doc.moveDown();doc.fontSize(12).text(`Школа: ${s.rows[0].name}`);doc.text(`Адрес: ${s.rows[0].address||'—'}`);doc.text(`Отчётный месяц: ${monthInput}`);doc.text(`Дата формирования: ${new Date().toLocaleDateString('ru-RU')}`);doc.moveDown().text('Подтверждённый сбор вторсырья (кг):');data.rows.forEach(x=>doc.text(`${x.name}: ${x.total} кг`));doc.moveDown().fontSize(11).text(`Директор: ${s.rows[0].director||'____________________'}`);doc.text('Ответственный: ____________________');doc.text('Подпись: ____________________      Печать: ____________________');doc.end();}catch(e){next(e)}});
 app.get('/reports/excel',requireAuth,async(req,res,next)=>{try{const sid=req.session.user.role==='school'?req.session.user.school_id:null;const monthInput=/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(String(req.query.month||''))?String(req.query.month):new Date().toISOString().slice(0,7);const period=monthStart(monthInput);const r=await query(`SELECT s.name school,c.name class,m.name material,e.quantity,e.period_month,e.status,e.created_at FROM collection_entries e JOIN schools s ON s.id=e.school_id JOIN materials m ON m.code=e.material_code LEFT JOIN classes c ON c.id=e.class_id WHERE ($1::bigint IS NULL OR s.id=$1) AND e.period_month=$2 ORDER BY e.created_at DESC`,[sid,period]);const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet('Сбор вторсырья');ws.addRow(['Школа','Класс / общий сбор','Вторсырьё','Количество, кг','Период','Статус','Дата записи']);r.rows.forEach(x=>ws.addRow([x.school,x.class||'Общий сбор',x.material,Number(x.quantity),x.period_month,x.status,x.created_at]));ws.getRow(1).font={bold:true};ws.columns.forEach(c=>c.width=22);res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');res.setHeader('Content-Disposition',`attachment; filename="statistika-ekorayon-${monthInput}.xlsx"`);await wb.xlsx.write(res);res.end();}catch(e){next(e)}});
 app.get('/admin/backup.xlsx',requireMainAdmin,async(req,res,next)=>{try{
  const [schools,classes,students,entries,newsRows,missions,ledger,confirmations,rewardRequests]=await Promise.all([
@@ -757,7 +757,7 @@ app.get('/admin/backup.xlsx',requireMainAdmin,async(req,res,next)=>{try{
   query('SELECT s.name school,m.name material,rc.period_month,rc.confirmed_quantity,rc.recycler_name,rc.note,rc.updated_at FROM recycler_confirmations rc JOIN schools s ON s.id=rc.school_id JOIN materials m ON m.code=rc.material_code ORDER BY rc.period_month DESC,s.name,m.name'),
   query('SELECT s.name school,rr.reward_title,rr.points_cost,rr.status,rr.created_at FROM reward_requests rr JOIN schools s ON s.id=rr.school_id ORDER BY rr.created_at DESC')
  ]);
- const wb=new ExcelJS.Workbook();wb.creator='ЭКОРАЙОН';wb.created=new Date();
+ const wb=new ExcelJS.Workbook();wb.creator='ЭкоШкола Ошмяны';wb.created=new Date();
  const add=(name,headers,rows,values)=>{const ws=wb.addWorksheet(name);ws.addRow(headers);rows.forEach(x=>ws.addRow(values(x)));ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF176B52'}};ws.views=[{state:'frozen',ySplit:1}];ws.autoFilter={from:'A1',to:`${String.fromCharCode(64+headers.length)}${Math.max(1,rows.length+1)}`};ws.columns=headers.map(h=>({width:Math.min(34,Math.max(16,String(h).length+5))}));return ws;};
  add('Школы',['ID','Школа','Населённый пункт','Статус','Учеников','Создана'],schools.rows,x=>[x.id,x.name,x.locality,x.status,x.students,x.created_at]);
  add('Классы',['ID','Школа','Класс','Учеников','Активен'],classes.rows,x=>[x.id,x.school,x.class,x.students,x.active?'Да':'Нет']);
@@ -908,7 +908,7 @@ app.post('/admin/clean-test-data',requireMainAdmin,async(req,res,next)=>{
  }finally{if(client)client.release()}
 });
 
-/* ЭКОРАЙОН LIVE — открытая панель подтверждённых результатов района. */
+/* ЭкоШкола Ошмяны LIVE — открытая панель подтверждённых результатов района. */
 app.get('/live',async(req,res,next)=>{try{
  // Каждый блок загружается независимо: сбой необязательной статистики не закрывает всю панель.
  const defaults={
@@ -951,7 +951,7 @@ app.get('/live',async(req,res,next)=>{try{
    console.error('LIVE: не удалось загрузить блок '+key+':',result.reason?.message||result.reason);
   }
  });
- res.render('live',{title:'ЭКОРАЙОН LIVE',...data});
+ res.render('live',{title:'ЭкоШкола Ошмяны LIVE',...data});
 }catch(e){console.error('LIVE dashboard render error:',e);next(e)}});
 /* Экопаспорта классов: публичны только агрегаты, имена учеников не раскрываются. */
 app.get('/class-passports',async(req,res,next)=>{try{
@@ -1147,4 +1147,4 @@ app.post('/admin/eco-events/:id/status',requireAdmin,async(req,res,next)=>{try{
 app.get('/city-builder',(req,res)=>res.render('city-builder',{title:'Город будущего'}));
 app.use((req,res)=>res.status(404).render('error',{title:'Страница не найдена',message:'Такой страницы нет. Проверьте адрес или вернитесь на главную.'}));
 app.use((err,req,res,next)=>{console.error(err);if(res.headersSent)return next(err);res.status(500).render('error',{title:'Ошибка сервера',message:process.env.NODE_ENV==='production'?'Произошла ошибка. Попробуйте позже.':err.message});});
-app.listen(PORT,()=>console.log(`ЭКОРАЙОН listening on ${PORT}`));
+app.listen(PORT,()=>console.log(`ЭкоШкола Ошмяны listening on ${PORT}`));

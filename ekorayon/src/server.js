@@ -510,13 +510,78 @@ app.post('/deputy/teachers/:id/delete',requireDeputy,async(req,res,next)=>{try{
 
 app.get('/teacher-panel',requireTeacher,async(req,res,next)=>{try{
  const u=req.session.user;
- const [cls,entries]=await Promise.all([
- query("SELECT c.name class_name,s.name school_name FROM classes c JOIN schools s ON s.id=c.school_id WHERE c.id=$1 AND c.school_id=$2",[u.class_id,u.school_id]),
- query("SELECT e.*,m.name material_name FROM collection_entries e JOIN materials m ON m.code=e.material_code WHERE e.class_id=$1 AND e.school_id=$2 ORDER BY e.created_at DESC LIMIT 30",[u.class_id,u.school_id])
+ const [cls,entries,students]=await Promise.all([
+  query("SELECT c.name class_name,s.name school_name,c.students,COUNT(st.id)::int roster_count FROM classes c JOIN schools s ON s.id=c.school_id LEFT JOIN students st ON st.class_id=c.id AND st.school_id=c.school_id WHERE c.id=$1 AND c.school_id=$2 GROUP BY c.id,s.id",[u.class_id,u.school_id]),
+  query("SELECT e.*,m.name material_name FROM collection_entries e JOIN materials m ON m.code=e.material_code WHERE e.class_id=$1 AND e.school_id=$2 ORDER BY e.created_at DESC LIMIT 30",[u.class_id,u.school_id]),
+  query("SELECT id,full_name FROM students WHERE class_id=$1 AND school_id=$2 ORDER BY normalized_name,full_name",[u.class_id,u.school_id])
  ]);
  if(!cls.rowCount)return res.status(403).render('error',{title:'Нет доступа',message:'Класс больше не доступен.'});
- res.render('teacher-dashboard',{title:'Кабинет учителя',classInfo:cls.rows[0],entries:entries.rows});
+ res.render('teacher-dashboard',{title:'Кабинет учителя',classInfo:cls.rows[0],entries:entries.rows,students:students.rows});
  }catch(e){next(e)}});
+app.get('/teacher/students/template.xlsx',requireTeacher,async(req,res,next)=>{try{
+ const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Ученики');
+ ws.addRow(['ФИО ученика']);ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};
+ ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF176B52'}};
+ ws.getCell('A1').note='Одна строка — один ученик. Указывайте только ФИО. Не добавляйте телефоны, адреса и даты рождения.';
+ ws.columns=[{width:42}];ws.views=[{state:'frozen',ySplit:1}];ws.autoFilter={from:'A1',to:'A1'};
+ res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+ res.setHeader('Content-Disposition','attachment; filename="shablon-uchenikov-klassa.xlsx"');
+ await wb.xlsx.write(res);res.end();
+ }catch(e){next(e)}});
+app.get('/teacher/students.xlsx',requireTeacher,async(req,res,next)=>{try{
+ const u=req.session.user,r=await query('SELECT full_name FROM students WHERE class_id=$1 AND school_id=$2 ORDER BY normalized_name,full_name',[u.class_id,u.school_id]);
+ const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Ученики');ws.addRow(['ФИО ученика']);r.rows.forEach(x=>ws.addRow([x.full_name]));
+ ws.getRow(1).font={bold:true};ws.columns=[{width:42}];ws.views=[{state:'frozen',ySplit:1}];ws.autoFilter={from:'A1',to:`A${Math.max(1,r.rowCount+1)}`};
+ res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+ res.setHeader('Content-Disposition','attachment; filename="ucheniki-moego-klassa.xlsx"');
+ await wb.xlsx.write(res);res.end();
+ }catch(e){next(e)}});
+app.post('/teacher/students',requireTeacher,async(req,res,next)=>{let client;try{
+ const u=req.session.user,fullName=String(req.body.full_name||'').replace(/[\\u0000-\\u001f]/g,' ').replace(/\\s+/g,' ').trim();
+ if(fullName.length<3||fullName.length>120)return redirectMsg(res,'/teacher-panel','Укажите корректное ФИО ученика (от 3 до 120 символов).');
+ const normalized=fullName.toLocaleLowerCase('ru-RU');client=await pool.connect();await client.query('BEGIN');
+ const cls=await client.query('SELECT students FROM classes WHERE id=$1 AND school_id=$2 AND active=true FOR UPDATE',[u.class_id,u.school_id]);
+ if(!cls.rowCount){await client.query('ROLLBACK');return res.sendStatus(403);}
+ const ins=await client.query('INSERT INTO students(school_id,class_id,full_name,normalized_name,created_by) VALUES($1,$2,$3,$4,$5) ON CONFLICT(class_id,normalized_name) DO NOTHING RETURNING id',[u.school_id,u.class_id,fullName,normalized,u.id]);
+ if(!ins.rowCount){await client.query('ROLLBACK');return redirectMsg(res,'/teacher-panel','Такой ученик уже есть в списке класса.');}
+ const counts=await client.query('UPDATE classes SET students=(SELECT COUNT(*)::int FROM students WHERE class_id=$1) WHERE id=$1 RETURNING students',[u.class_id]);
+ await client.query('UPDATE schools SET students=(SELECT COALESCE(SUM(students),0)::int FROM classes WHERE school_id=$1 AND active=true) WHERE id=$1',[u.school_id]);
+ await client.query('INSERT INTO student_history(school_id,class_id,old_count,new_count,changed_by) VALUES($1,$2,$3,$4,$5)',[u.school_id,u.class_id,Number(cls.rows[0].students)||0,counts.rows[0].students,u.id]);
+ await client.query('COMMIT');await audit(u,'add_student','students',ins.rows[0].id,{class_id:u.class_id});
+ await notify({schoolId:u.school_id,title:'Список учеников обновлён',body:'Учитель добавил ученика в свой класс. Численность школы пересчитана.'});
+ redirectMsg(res,'/teacher-panel','Ученик добавлен. Численность класса и школы обновлена.');
+ }catch(e){if(client)try{await client.query('ROLLBACK')}catch{};next(e)}finally{if(client)client.release();}});
+app.post('/teacher/students/import',requireTeacher,(req,res,next)=>{rosterUpload.single('roster')(req,res,err=>{
+ if(err)return redirectMsg(res,'/teacher-panel',err.code==='LIMIT_FILE_SIZE'?'Файл больше 3 МБ.':'Не удалось прочитать файл Excel.');
+ next();
+ });},async(req,res,next)=>{let client;try{
+ const u=req.session.user;if(!req.file)return redirectMsg(res,'/teacher-panel','Выберите файл Excel формата .xlsx.');
+ if(!String(req.file.originalname||'').toLowerCase().endsWith('.xlsx'))return redirectMsg(res,'/teacher-panel','Поддерживается книга Excel .xlsx.');
+ const wb=new ExcelJS.Workbook();await wb.xlsx.load(req.file.buffer);const ws=wb.worksheets[0];
+ if(!ws)return redirectMsg(res,'/teacher-panel','В файле нет листа с учениками.');
+ if(ws.rowCount>501)return redirectMsg(res,'/teacher-panel','В одном файле можно загрузить не более 500 строк учеников.');
+ const header=ws.getRow(1);let nameCol=0;header.eachCell((cell,col)=>{if(/фио|фамил|ученик|имя/i.test(String(cell.text||''))&&!nameCol)nameCol=col;});
+ if(!nameCol)nameCol=1;const names=[],seen=new Set();let invalid=0,duplicates=0;
+ for(let rowNo=2;rowNo<=ws.rowCount;rowNo++){
+  const raw=String(ws.getRow(rowNo).getCell(nameCol).text||'').replace(/[\\u0000-\\u001f]/g,' ').replace(/\\s+/g,' ').trim();
+  if(!raw)continue;if(raw.length<3||raw.length>120){invalid++;continue;}
+  const normalized=raw.toLocaleLowerCase('ru-RU');if(seen.has(normalized)){duplicates++;continue;}
+  seen.add(normalized);names.push({fullName:raw,normalized});if(names.length>500)return redirectMsg(res,'/teacher-panel','В одном файле можно загрузить не более 500 учеников.');
+ }
+ if(!names.length)return redirectMsg(res,'/teacher-panel','Не найдено корректных ФИО. Проверьте столбец «ФИО ученика».');
+ client=await pool.connect();await client.query('BEGIN');
+ const cls=await client.query('SELECT students FROM classes WHERE id=$1 AND school_id=$2 AND active=true FOR UPDATE',[u.class_id,u.school_id]);
+ if(!cls.rowCount){await client.query('ROLLBACK');return res.sendStatus(403);}
+ let added=0;for(const n of names){const ins=await client.query('INSERT INTO students(school_id,class_id,full_name,normalized_name,created_by) VALUES($1,$2,$3,$4,$5) ON CONFLICT(class_id,normalized_name) DO NOTHING',[u.school_id,u.class_id,n.fullName,n.normalized,u.id]);added+=ins.rowCount;}
+ const counts=await client.query('UPDATE classes SET students=(SELECT COUNT(*)::int FROM students WHERE class_id=$1) WHERE id=$1 RETURNING students',[u.class_id]);
+ await client.query('UPDATE schools SET students=(SELECT COALESCE(SUM(students),0)::int FROM classes WHERE school_id=$1 AND active=true) WHERE id=$1',[u.school_id]);
+ await client.query('INSERT INTO student_history(school_id,class_id,old_count,new_count,changed_by) VALUES($1,$2,$3,$4,$5)',[u.school_id,u.class_id,Number(cls.rows[0].students)||0,counts.rows[0].students,u.id]);
+ const total=await client.query('SELECT COUNT(*)::int count FROM students WHERE class_id=$1 AND school_id=$2',[u.class_id,u.school_id]);
+ await client.query('COMMIT');await audit(u,'import_students','students',u.class_id,{added,duplicates,invalid});
+ await notify({schoolId:u.school_id,title:'Список учеников обновлён',body:'Учитель загрузил список учеников из Excel. Численность школы пересчитана.'});
+ const skipped=duplicates+invalid+(names.length-added);
+ redirectMsg(res,'/teacher-panel',`Загрузка завершена: добавлено ${added}, пропущено ${skipped}. Всего в списке класса: ${total.rows[0].count}.`);
+ }catch(e){if(client)try{await client.query('ROLLBACK')}catch{};next(e)}finally{if(client)client.release();}});
 app.get('/teacher/entries/new',requireTeacher,async(req,res,next)=>{try{const m=await query('SELECT code,name FROM materials WHERE enabled=true ORDER BY name');res.render('teacher-entry-form',{title:'Новая запись класса',materials:m.rows});}catch(e){next(e)}});
 app.post('/teacher/entries',requireTeacher,async(req,res,next)=>{try{
  const q=Number(req.body.quantity),material=String(req.body.material_code||'');

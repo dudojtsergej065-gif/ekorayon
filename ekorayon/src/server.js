@@ -537,7 +537,7 @@ app.get('/teacher/students.xlsx',requireTeacher,async(req,res,next)=>{try{
  await wb.xlsx.write(res);res.end();
  }catch(e){next(e)}});
 app.post('/teacher/students',requireTeacher,async(req,res,next)=>{let client;try{
- const u=req.session.user,fullName=String(req.body.full_name||'').replace(/[\\u0000-\\u001f]/g,' ').replace(/\\s+/g,' ').trim();
+ const u=req.session.user,fullName=String(req.body.full_name||'').replace(/[\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim();
  if(fullName.length<3||fullName.length>120)return redirectMsg(res,'/teacher-panel','Укажите корректное ФИО ученика (от 3 до 120 символов).');
  const normalized=fullName.toLocaleLowerCase('ru-RU');client=await pool.connect();await client.query('BEGIN');
  const cls=await client.query('SELECT students FROM classes WHERE id=$1 AND school_id=$2 AND active=true FOR UPDATE',[u.class_id,u.school_id]);
@@ -563,7 +563,7 @@ app.post('/teacher/students/import',requireTeacher,(req,res,next)=>{rosterUpload
  const header=ws.getRow(1);let nameCol=0;header.eachCell((cell,col)=>{if(/фио|фамил|ученик|имя/i.test(String(cell.text||''))&&!nameCol)nameCol=col;});
  if(!nameCol)nameCol=1;const names=[],seen=new Set();let invalid=0,duplicates=0;
  for(let rowNo=2;rowNo<=ws.rowCount;rowNo++){
-  const raw=String(ws.getRow(rowNo).getCell(nameCol).text||'').replace(/[\\u0000-\\u001f]/g,' ').replace(/\\s+/g,' ').trim();
+  const raw=String(ws.getRow(rowNo).getCell(nameCol).text||'').replace(/[\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim();
   if(!raw)continue;if(raw.length<3||raw.length>120){invalid++;continue;}
   const normalized=raw.toLocaleLowerCase('ru-RU');if(seen.has(normalized)){duplicates++;continue;}
   seen.add(normalized);names.push({fullName:raw,normalized});if(names.length>500)return redirectMsg(res,'/teacher-panel','В одном файле можно загрузить не более 500 учеников.');

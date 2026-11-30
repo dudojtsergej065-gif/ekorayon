@@ -474,14 +474,16 @@ app.post('/teacher/entries',requireTeacher,async(req,res,next)=>{try{
  res.redirect('/teacher-panel?message='+encodeURIComponent('Запись отправлена на проверку.'));
  }catch(e){next(e)}});
 app.get('/education-panel',requireAuth,async(req,res,next)=>{if(req.session.user.role!=='education_head')return res.status(403).render('error',{title:'Нет доступа',message:'Раздел доступен начальнику управления образования.'});try{
- const [schools,classes,approved,pending,teachers]=await Promise.all([
+ const [schools,classes,approved,pending,teachers,schoolList,recent]=await Promise.all([
  query("SELECT COUNT(*)::int count FROM schools WHERE status='active'"),
  query("SELECT COUNT(*)::int count FROM classes WHERE active=true"),
  query("SELECT COALESCE(SUM(quantity),0)::numeric(14,2) total FROM collection_entries WHERE status='approved'"),
  query("SELECT COUNT(*)::int count FROM collection_entries WHERE status='pending'"),
- query("SELECT COUNT(*)::int count FROM users WHERE role='teacher' AND active=true")
+ query("SELECT COUNT(*)::int count FROM users WHERE role='teacher' AND active=true"),
+ query("SELECT s.id,s.name,s.locality,s.students,COUNT(DISTINCT c.id)::int class_count,COALESCE(SUM(e.quantity) FILTER (WHERE e.status='approved'),0)::numeric(14,2) approved_kg FROM schools s LEFT JOIN classes c ON c.school_id=s.id AND c.active=true LEFT JOIN collection_entries e ON e.school_id=s.id WHERE s.status='active' GROUP BY s.id ORDER BY s.name"),
+ query("SELECT e.created_at,s.name school_name,c.name class_name,m.name material_name,e.quantity,e.status FROM collection_entries e JOIN schools s ON s.id=e.school_id JOIN materials m ON m.code=e.material_code LEFT JOIN classes c ON c.id=e.class_id ORDER BY e.created_at DESC LIMIT 15")
  ]);
- res.render('education-dashboard',{title:'Кабинет начальника управления образования',stats:{schools:schools.rows[0].count,classes:classes.rows[0].count,approved:approved.rows[0].total,pending:pending.rows[0].count,teachers:teachers.rows[0].count}});
+ res.render('education-dashboard',{title:'Кабинет начальника управления образования',stats:{schools:schools.rows[0].count,classes:classes.rows[0].count,approved:approved.rows[0].total,pending:pending.rows[0].count,teachers:teachers.rows[0].count},schools:schoolList.rows,recent:recent.rows});
  }catch(e){next(e)}});
  
 // Dashboard

@@ -465,6 +465,73 @@ async function reviewTeacherRequest(req,res,id,schoolScope){
  }catch(e){await client.query('ROLLBACK');if(e.code==='23505')return redirectMsg(res,back,'Этот класс уже закреплён за другим учителем или адрес уже используется.');if(e.message==='У этого класса уже есть ответственный учитель.')return redirectMsg(res,back,e.message);throw e;}
  finally{client.release();}
 }
+
+/* Грамоты завуча и внутренний канал связи с главным администратором. */
+app.get('/deputy/certificates',requireDeputy,async(req,res,next)=>{try{
+ const r=await query('SELECT * FROM manual_certificates WHERE school_id=$1 ORDER BY created_at DESC LIMIT 100',[req.session.user.school_id]);
+ const school=await query('SELECT name FROM schools WHERE id=$1',[req.session.user.school_id]);
+ const students=await query('SELECT full_name FROM students WHERE school_id=$1 ORDER BY full_name',[req.session.user.school_id]);
+ const classes=await query('SELECT name FROM classes WHERE school_id=$1 AND active=true ORDER BY name',[req.session.user.school_id]);
+ res.render('deputy-certificates',{title:'Конструктор грамот',items:r.rows,school:school.rows[0],students:students.rows,classes:classes.rows});
+}catch(e){next(e)}});
+app.post('/deputy/certificates',requireDeputy,async(req,res,next)=>{try{
+ const kind=String(req.body.recipient_type||'student'),recipient=String(req.body.recipient_name||'').trim();
+ const className=String(req.body.class_name||'').trim(),reason=String(req.body.reason||'').trim(),achievement=String(req.body.achievement||'').trim();
+ if(!['student','class','school'].includes(kind)||recipient.length<2||recipient.length>180||reason.length<5||reason.length>500||achievement.length>180)return redirectMsg(res,'/deputy/certificates','Проверьте получателя и основание для награждения.');
+ if(kind==='class'&&!(await query('SELECT id FROM classes WHERE school_id=$1 AND name=$2 AND active=true',[req.session.user.school_id,recipient])).rowCount)return redirectMsg(res,'/deputy/certificates','Выберите класс своей школы.');
+ if(kind==='student'&&!(await query('SELECT id FROM students WHERE school_id=$1 AND full_name=$2',[req.session.user.school_id,recipient])).rowCount)return redirectMsg(res,'/deputy/certificates','Ученик не найден в списке вашей школы.');
+ const r=await query('INSERT INTO manual_certificates(school_id,recipient_type,recipient_name,class_name,reason,achievement,created_by) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',[req.session.user.school_id,kind,recipient,className||null,reason,achievement||null,req.session.user.id]);
+ await audit(req.session.user,'create_manual_certificate','manual_certificates',r.rows[0].id,{recipient_type:kind,recipient_name:recipient});
+ res.redirect('/deputy/certificates?message='+encodeURIComponent('Грамота создана.'));
+}catch(e){next(e)}});
+app.get('/deputy/certificates/:id/pdf',requireDeputy,async(req,res,next)=>{try{
+ const r=await query('SELECT mc.*,s.name school_name FROM manual_certificates mc JOIN schools s ON s.id=mc.school_id WHERE mc.id=$1 AND mc.school_id=$2',[req.params.id,req.session.user.school_id]);
+ if(!r.rowCount)return res.status(404).render('error',{title:'Грамота не найдена',message:'Грамота не найдена или у вас нет доступа.'});
+ const c=r.rows[0],doc=new PDFDocument({size:'A4',layout:'landscape',margin:0});
+ res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition','inline; filename="gramota-'+c.id+'.pdf"');res.setHeader('Cache-Control','private, no-store');doc.pipe(res);
+ doc.registerFont('Eco',__dirname+'/../public/fonts/DejaVuSans.ttf');
+ const W=doc.page.width,H=doc.page.height,dark='#082F27',green='#087B58',gold='#D6AD55',cream='#FFFDF4';
+ doc.rect(0,0,W,H).fill(dark);doc.roundedRect(25,25,W-50,H-50,18).fill(cream).lineWidth(5).stroke(gold);doc.roundedRect(38,38,W-76,H-76,13).lineWidth(1.5).stroke(green);
+ doc.font('Eco').fontSize(13).fillColor(green).text('Э К О Ш К О Л А   О Ш М Я Н Ы',0,62,{width:W,align:'center'});
+ doc.fontSize(35).fillColor(dark).text('ГРАМОТА',0,115,{width:W,align:'center',characterSpacing:3});
+ doc.fontSize(12).fillColor(green).text('НАГРАЖДАЕТСЯ',0,165,{width:W,align:'center'});
+ doc.moveTo(130,195).lineTo(W-130,195).lineWidth(1.5).stroke(gold);
+ doc.fontSize(c.recipient_name.length>45?22:30).fillColor(dark).text(c.recipient_name,75,212,{width:W-150,align:'center'});
+ doc.moveTo(130,265).lineTo(W-130,265).lineWidth(1.5).stroke(gold);
+ doc.fontSize(15).fillColor(green).text(c.achievement||'за активное участие в экологической жизни школы',80,285,{width:W-160,align:'center'});
+ doc.fontSize(12).fillColor(dark).text(c.reason,100,330,{width:W-200,align:'center',lineGap:5});
+ if(c.class_name)doc.fontSize(11).fillColor(green).text('Класс: '+c.class_name,0,390,{width:W,align:'center'});
+ doc.fontSize(11).fillColor(dark).text(c.school_name,70,440,{width:W-140,align:'center'});
+ doc.fontSize(10).fillColor('#55766B').text('Дата: '+new Date(c.created_at).toLocaleDateString('ru-RU'),90,H-105,{width:250});
+ doc.moveTo(W-300,H-105).lineTo(W-90,H-105).lineWidth(1).stroke(gold);doc.fontSize(9).fillColor('#55766B').text('Подпись',W-280,H-92,{width:170,align:'center'});doc.end();
+}catch(e){next(e)}});
+app.get('/deputy/messages',requireDeputy,async(req,res,next)=>{try{
+ const r=await query('SELECT m.*,u.name sender_name FROM deputy_messages m JOIN users u ON u.id=m.sender_id WHERE m.school_id=$1 ORDER BY m.created_at ASC LIMIT 250',[req.session.user.school_id]);
+ await query("UPDATE deputy_messages SET read_at=NOW() WHERE school_id=$1 AND sender_role='admin' AND read_at IS NULL",[req.session.user.school_id]);
+ res.render('deputy-messages',{title:'Связь с главным администратором',items:r.rows,schoolName:req.session.user.school_name});
+}catch(e){next(e)}});
+app.post('/deputy/messages',requireDeputy,async(req,res,next)=>{try{
+ const kind=String(req.body.kind||'message'),subject=String(req.body.subject||'').trim(),body=String(req.body.body||'').trim();
+ if(!['message','news','task','info'].includes(kind)||subject.length<3||subject.length>160||body.length<10||body.length>4000)return redirectMsg(res,'/deputy/messages','Заполните тему и сообщение (не менее 10 символов).');
+ await query("INSERT INTO deputy_messages(school_id,sender_id,sender_role,kind,subject,body) VALUES($1,$2,'deputy',$3,$4,$5)",[req.session.user.school_id,req.session.user.id,kind,subject,body]);
+ res.redirect('/deputy/messages?message='+encodeURIComponent('Сообщение отправлено.'));
+}catch(e){next(e)}});
+app.get('/admin/deputy-messages',requireMainAdmin,async(req,res,next)=>{try{
+ const schools=await query("SELECT s.id,s.name,COUNT(m.id)::int message_count,MAX(m.created_at) last_message FROM schools s LEFT JOIN deputy_messages m ON m.school_id=s.id GROUP BY s.id ORDER BY MAX(m.created_at) DESC NULLS LAST,s.name");
+ const selected=Number(req.query.school_id)||schools.rows.find(s=>s.message_count>0)?.id||schools.rows[0]?.id||null;
+ let items=[];if(selected){const r=await query('SELECT m.*,u.name sender_name FROM deputy_messages m JOIN users u ON u.id=m.sender_id WHERE m.school_id=$1 ORDER BY m.created_at ASC LIMIT 300',[selected]);items=r.rows;await query("UPDATE deputy_messages SET read_at=NOW() WHERE school_id=$1 AND sender_role='deputy' AND read_at IS NULL",[selected]);}
+ res.render('admin-deputy-messages',{title:'Сообщения завучей',schools:schools.rows,selectedSchoolId:selected,items});
+}catch(e){next(e)}});
+app.post('/admin/deputy-messages/:id/reply',requireMainAdmin,async(req,res,next)=>{try{
+ const body=String(req.body.body||'').trim(),status=String(req.body.status||'answered');
+ if(body.length<2||body.length>4000||!['answered','approved','rejected','revision'].includes(status))return redirectMsg(res,'/admin/deputy-messages','Проверьте ответ.');
+ const r=await query("UPDATE deputy_messages SET admin_reply=$1,status=$2,replied_by=$3,replied_at=NOW() WHERE id=$4 RETURNING school_id,subject",[body,status,req.session.user.id,req.params.id]);
+ if(!r.rowCount)return redirectMsg(res,'/admin/deputy-messages','Сообщение не найдено.');
+ await notify({userId:null,schoolId:r.rows[0].school_id,title:'Ответ главного администратора',body:'Получен ответ на сообщение: '+r.rows[0].subject});
+ await audit(req.session.user,'reply_deputy_message','deputy_messages',req.params.id,{status});
+ res.redirect('/admin/deputy-messages?school_id='+r.rows[0].school_id);
+}catch(e){next(e)}});
+
 app.get('/deputy-panel',requireDeputy,async(req,res,next)=>{try{
  const sid=req.session.user.school_id;
  const [school,requests,teachers,classes]=await Promise.all([

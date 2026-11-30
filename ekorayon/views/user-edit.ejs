@@ -29,9 +29,11 @@ const role=document.getElementById('accountRole'),schoolField=document.getElemen
 function syncAccountFields(){
  const teacher=role.value==='teacher',needsSchool=['school','deputy','teacher'].includes(role.value);
  schoolField.hidden=!needsSchool;school.required=needsSchool;
+ if(!needsSchool)school.value='';
  classField.hidden=!teacher;cls.required=teacher;
  [...cls.options].forEach(o=>{if(!o.value)return;o.hidden=teacher&&o.dataset.school!==school.value;});
- if(!teacher)cls.value='';
+ const selected=cls.options[cls.selectedIndex];
+ if(!teacher||(selected&&selected.value&&selected.dataset.school!==school.value))cls.value='';
 }
 role.addEventListener('change',syncAccountFields);school.addEventListener('change',syncAccountFields);syncAccountFields();
 </script>

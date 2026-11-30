@@ -37,7 +37,7 @@ body{background:radial-gradient(ellipse at 8% 5%,#e9f8ed 0,transparent 28%),radi
 @media(max-width:600px){.home-hero{margin:18px 0 20px;border-radius:24px}.home-hero-copy{padding:35px 23px 5px}.home-hero h1{font-size:clamp(42px,12vw,60px)}.home-hero-copy>p{font-size:14px}.hero-kicker{font-size:8px;letter-spacing:.08em}.home-actions .btn{width:100%}.home-hero-art{min-height:330px}.planet{width:170px;height:170px}.planet-ring{width:265px;height:85px}.eco-tower{bottom:48px;transform:translateX(-50%) scale(.82)}.art-tree{bottom:52px}.chip-top{right:2%;top:12%;transform:scale(.88)}.chip-bottom{left:1%;bottom:17%;transform:scale(.88)}.hero-bottom-line{left:22px;right:20px;font-size:7px}.home-stats{grid-template-columns:repeat(2,1fr);gap:9px;margin:20px 0 45px}.home-stats .stat{min-height:150px;padding:15px;border-radius:17px}.home-stats .stat strong{font-size:25px}.home-leaders-section .section-head,.home-news-section .section-head{align-items:flex-start;gap:15px;flex-direction:column}.home-more-link{align-self:flex-start}.home-leader-grid{grid-template-columns:1fr}.home-leader-card{min-height:180px}.home-mission-panel{grid-template-columns:1fr;padding:30px 23px;margin:48px 0;border-radius:24px}.mission-visual{min-height:230px}.circle-one{width:220px;height:220px}.circle-two{width:175px;height:175px}.mission-planet{font-size:110px}.mission-sticker{right:8%;top:0;width:68px;height:68px;font-size:10px}.home-news-grid{grid-template-columns:1fr}.home-news-card{min-height:205px}.home-final-cta{align-items:flex-start;flex-direction:column;padding:29px 24px;margin:48px 0 20px}.cta-btn{width:100%;justify-content:center}.cta-symbol{right:4%;top:12%;font-size:100px}}
 @media(prefers-reduced-motion:no-preference){.home-hero-art .planet{animation:planetFloat 7s ease-in-out infinite}.floating-chip{animation:chipFloat 5s ease-in-out infinite}.floating-chip.chip-bottom{animation-delay:-2.5s}@keyframes planetFloat{0%,100%{transform:translate(-50%,-50%) translateY(0)}50%{transform:translate(-50%,-50%) translateY(-10px)}}@keyframes chipFloat{0%,100%{translate:0 0}50%{translate:0 -7px}}}
 
-/* === ЭКОРАЙОН / NEON NIGHT THEME === */
+/* === ЭкоШкола Ошмяны / NEON NIGHT THEME === */
 :root{
  --green:#071b1b;--green2:#00e5a0;--mint:#10332f;--cream:#0a171d;
  --gold:#ffe66d;--ink:#eafff8;--muted:#a4c2bd;--line:#24504b;--white:#10252a;
@@ -115,7 +115,7 @@ button,.btn,.login-link{transition:transform .2s,box-shadow .2s,filter .2s}butto
 @media(max-width:700px){.points-admin-grid{grid-template-columns:1fr}.points-rate-row{grid-template-columns:1fr 120px}}
 
 
-/* Грамоты ЭКОРАЙОН */
+/* Грамоты ЭкоШкола Ошмяны */
 .certificates-school-panel{margin-top:22px;padding:20px;border:1px solid #287c6c;border-radius:18px;background:linear-gradient(145deg,#102c30,#0b1c22);box-shadow:0 0 25px #00e5a012}.certificates-school-panel h3{margin:0 0 7px;color:#c8ff4d}.certificate-list{display:grid;gap:10px;margin-top:14px}.certificate-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:13px;border:1px solid #24554f;border-radius:12px;background:#0a2025}.certificate-row b{display:block;color:#eafff8}.certificate-row small{display:block;margin-top:5px;color:#9fc4b8}.certificate-row .btn{white-space:nowrap}@media(max-width:600px){.certificate-row{align-items:flex-start;flex-direction:column}}
 
 /* ЭКОМИССИИ, достижения и новые разделы */
@@ -126,7 +126,7 @@ button,.btn,.login-link{transition:transform .2s,box-shadow .2s,filter .2s}butto
 
 .badge-strip{margin:18px 0;border:1px solid #a7d95a;background:linear-gradient(130deg,#142f2b,#183b30);color:#eafff5}.badge-strip h2{color:#d7ff70;margin-top:0}.badge-strip-list{display:flex;flex-wrap:wrap;gap:10px}.badge-token{display:flex;align-items:center;gap:8px;padding:10px 13px;border:1px solid #467d57;border-radius:13px;background:#10251f;color:#eafff5}.badge-token span{font-size:23px}.badge-token b{font-size:12px}
 
-/* Виртуальный мир и игровые механики ЭКОРАЙОНА */
+/* Виртуальный мир и игровые механики ЭкоШколы Ошмяны */
 .world-page,.battle-page{margin:24px 0 42px;color:#eafff5}.world-hero,.battle-hero{position:relative;overflow:hidden;padding:clamp(28px,5vw,58px);border:1px solid #277e68;border-radius:28px;background:radial-gradient(circle at 78% 45%,#1d755b 0,transparent 28%),radial-gradient(circle at 10% 110%,#174b54 0,transparent 45%),linear-gradient(130deg,#081c26,#102e31 55%,#143c31);box-shadow:0 20px 60px #06141c44}.world-kicker,.battle-hero>span{font-size:11px;letter-spacing:.16em;font-weight:900;color:#a8f3c7}.world-hero h1,.battle-hero h1{max-width:680px;color:#f0fff8;font-size:clamp(34px,5vw,58px)}.world-hero p,.battle-hero p{max-width:610px;color:#c2e6d8;font-size:16px}.world-orb-wrap{position:absolute;right:7%;top:50%;transform:translateY(-50%);width:230px;height:230px;display:grid;place-items:center}.world-orb{position:relative;display:grid;place-items:center;width:158px;height:158px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#7ef6c5,#1e9b79 35%,#07535a 72%,#072d42);box-shadow:inset -18px -18px 35px #061c35aa,0 0 45px #45e8b277}.world-orb span{font-size:76px;filter:drop-shadow(0 5px 8px #052b25)}.world-orb i{position:absolute;inset:18px;border:1px solid #c1ffe966;border-radius:50%;transform:rotate(-25deg) scaleX(1.35)}.world-orbit{position:absolute;inset:15px;border:1px solid #8bffda66;border-radius:50%;transform:rotate(-22deg) scaleY(.42)}.world-orb-wrap>b{position:absolute;bottom:-4px;padding:7px 15px;border:1px solid #73dca9;border-radius:30px;background:#0a272c;color:#d9ff87}.world-level,.battle-ranking{margin:18px 0;padding:24px;border:1px solid #2b6d5e;border-radius:22px;background:linear-gradient(145deg,#102b30,#0c2028);color:#eafff5}.world-level-heading{display:flex;justify-content:space-between;align-items:center;gap:15px}.world-level-heading small,.world-map-section .section-head small,.world-leaders .section-head small{color:#8de5b8;font-weight:900;letter-spacing:.16em;font-size:10px}.world-level-heading h2{margin:5px 0;color:#d9ff87}.world-level-heading p{margin:0;color:#b5d8c8}.world-level-heading>strong{font-size:48px}.world-progress-label{display:flex;justify-content:space-between;gap:10px;margin:20px 0 8px;color:#c7e8da;font-size:12px}.world-progress{height:13px;border-radius:20px;background:#1a4140;overflow:hidden}.world-progress i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#16b889,#d8ff75);box-shadow:0 0 18px #65f6b6}.world-level>small{display:block;margin-top:8px;color:#9fc6b7}.world-complete{margin-top:16px;color:#e0ff88;font-weight:900}.world-map-section,.world-leaders{margin:36px 0}.world-map-section .section-head,.world-leaders .section-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:16px}.world-map-section h2,.world-leaders h2{color:#eafff5;margin:5px 0}.world-live{font-size:11px;color:#9edfc1}.world-zones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.world-zone{min-height:190px;padding:18px;border-radius:18px;border:1px solid #2c5b52;background:linear-gradient(145deg,#112c30,#0b2028);display:flex;flex-direction:column;align-items:flex-start;gap:7px}.world-zone.unlocked{border-color:#57bd8b;box-shadow:inset 0 0 35px #1d7b4a22}.world-zone.locked{opacity:.55;filter:saturate(.5)}.zone-icon{font-size:29px}.world-zone>small{color:#89d9b2;font-size:9px;font-weight:900;letter-spacing:.15em}.world-zone h3{margin:0;color:#eafff5;font-size:15px}.world-zone p{margin:0;color:#a9cbbd;font-size:12px;line-height:1.5}.world-zone>b{margin-top:auto;color:#d7ff70;font-size:12px}.world-team-avatar{font-size:25px}.world-page .hall-row,.battle-page .hall-row{background:#10272d;border-color:#25554d;color:#eafff5}.world-page .hall-row b,.battle-page .hall-row b{color:#f1fff8}.world-page a{color:#a7edc8}.battle-month{display:inline-flex;margin-top:14px;padding:8px 14px;border:1px solid #61c897;border-radius:30px;color:#d7ff70;background:#0a292d;font-weight:800}.battle-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}.podium-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 14px;border:1px solid #397764;border-radius:20px;background:linear-gradient(150deg,#153b38,#0d252b);text-align:center;color:#eafff5}.podium-card.place-1{border-color:#d7c36a;transform:translateY(-8px);box-shadow:0 0 30px #d7c36a22}.podium-medal{font-size:28px}.podium-avatar{font-size:38px}.podium-card b{font-size:13px}.podium-card strong{color:#d7ff70;font-size:21px}.podium-card small{color:#a8d7c2}.battle-ranking .section-head h2{color:#eafff5}.battle-ranking .section-head span,.battle-note{color:#a9cbbd;font-size:12px}.avatar-customizer{margin:18px 0;border:1px solid #39856b;background:linear-gradient(135deg,#102c30,#143b31);color:#effff7}.avatar-customizer h2{margin:5px 0;color:#eafff5}.avatar-choices{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.avatar-choice{min-width:94px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 10px;border:1px solid #39745e;border-radius:15px;background:#0b2228;color:#eafff5;cursor:pointer}.avatar-choice span{font-size:30px}.avatar-choice b{font-size:11px}.avatar-choice small{font-size:10px;color:#b6df9a}.avatar-choice.selected{border-color:#d7ff70;box-shadow:0 0 18px #c5ff6533;background:#1b4438}
 @media(max-width:850px){.world-orb-wrap{position:relative;right:auto;top:auto;transform:none;margin:20px auto 0}.world-zones{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.world-zones{grid-template-columns:1fr}.battle-podium{grid-template-columns:1fr}.podium-card.place-1{transform:none}.world-map-section .section-head{align-items:flex-start;flex-direction:column}.world-live{font-size:10px}.world-hero,.battle-hero{padding:25px 20px}.avatar-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.avatar-choice{min-width:0}}
@@ -442,7 +442,7 @@ button{color:inherit}
 @media(max-width:700px){.city-music-panel{flex-wrap:wrap;gap:10px}.city-music-copy{flex-basis:calc(100% - 60px)}.city-music-toggle{flex:1}.city-volume{flex:1;width:auto}}
 
 
-/* ЭКОРАЙОН — единая система живых микровзаимодействий */
+/* ЭкоШкола Ошмяны — единая система живых микровзаимодействий */
 :root{--motion-fast:180ms;--motion-mid:360ms;--motion-slow:700ms;--motion-ease:cubic-bezier(.2,.75,.25,1)}
 html{scroll-behavior:smooth;scroll-padding-top:24px}
 body{position:relative;isolation:isolate;animation:eco-page-enter .7s var(--motion-ease) both}
@@ -491,7 +491,7 @@ button:active,.btn:active,.login-link:active{transform:translateY(1px) scale(.98
 }
 
 
-/* ЭКОРАЙОН — motion experience 2.0: ambient particles, spotlight, depth */
+/* ЭкоШкола Ошмяны — motion experience 2.0: ambient particles, spotlight, depth */
 #eco-motion-layer{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:strict}
 .topbar,.container,.footer{position:relative;z-index:1}
 .eco-dust{position:absolute;left:var(--x);top:110%;width:var(--size);height:var(--size);border-radius:50%;background:#75dba0;opacity:0;box-shadow:0 0 10px #78e5ae88;animation:eco-dust-rise var(--duration) linear var(--delay) infinite}
@@ -538,7 +538,7 @@ button:active,.btn:active,.login-link:active{transform:translateY(1px) scale(.98
 @media(prefers-reduced-motion:reduce){.home-time-greeting,.home-time-icon{animation:none}}
 
 
-/* ЭКОРАЙОН — живой атмосферный фон 3.0 */
+/* ЭкоШкола Ошмяны — живой атмосферный фон 3.0 */
 #eco-motion-layer{isolation:isolate}
 #eco-motion-layer:before{content:"";position:absolute;inset:-28%;z-index:0;pointer-events:none;background:
  radial-gradient(ellipse at 18% 22%,rgba(80,210,145,.17),transparent 30%),
@@ -556,7 +556,7 @@ button:active,.btn:active,.login-link:active{transform:translateY(1px) scale(.98
 @media(prefers-reduced-motion:reduce){#eco-motion-layer:before,#eco-motion-layer:after,.eco-bg-orb{animation:none!important}}
 
 
-/* ЭКОРАЙОН — новая верхняя панель навигации */
+/* ЭкоШкола Ошмяны — новая верхняя панель навигации */
 .topbar{
   min-height:unset;
   padding:15px clamp(18px,4vw,64px) 13px;
@@ -698,7 +698,7 @@ button:active,.btn:active,.login-link:active{transform:translateY(1px) scale(.98
 @media(prefers-reduced-motion:reduce){.eu-planet,.eu-float,.eu-garden-tree,.eu-garden-house,.eu-garden-bush{animation:none}.eu-button,.eu-school-node,.eu-quiz-option{transition:none}}
 
 
-/* ЭКОРАЙОН — финальная коррекция контраста и формы элементов */
+/* ЭкоШкола Ошмяны — финальная коррекция контраста и формы элементов */
 html{background:#071716!important;color-scheme:dark}
 body{
   background:radial-gradient(ellipse at 10% 0%,#123b31 0,transparent 34%),
@@ -755,7 +755,7 @@ body{
 
 
 /* =========================================================
-   ЭКОРАЙОН — единая визуальная система / Aurora Night
+   ЭкоШкола Ошмяны — единая визуальная система / Aurora Night
    Чистая типографика, глубокий фон, мягкие зелёные акценты
    ========================================================= */
 :root{
@@ -1087,7 +1087,7 @@ th,td{border-bottom-color:#29483e!important}
 .reward-card button:disabled{opacity:.42;cursor:not-allowed}
 
 
-/* ЭКОРАЙОН LIVE — открытая цифровая панель */
+/* ЭкоШкола Ошмяны LIVE — открытая цифровая панель */
 .live-hero,.expedition-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:28px;overflow:hidden;padding:clamp(24px,5vw,52px);margin:22px 0;border:1px solid rgba(104,255,177,.2);border-radius:26px;background:radial-gradient(circle at 82% 45%,rgba(25,190,126,.19),transparent 30%),linear-gradient(125deg,#071d22,#0b352d 58%,#102b35);box-shadow:0 24px 70px rgba(0,0,0,.2)}
 .live-hero-copy,.expedition-hero>div:first-child{position:relative;z-index:1;max-width:680px}
 .live-hero h1,.expedition-hero h1{margin:12px 0;font-size:clamp(34px,6vw,66px);line-height:.98;letter-spacing:-.055em;color:#effff5}
@@ -1176,7 +1176,7 @@ th,td{border-bottom-color:#29483e!important}
 @media(prefers-reduced-motion:reduce){.home-choice-progress i,.home-choice-options button,.home-choice-controls button{transition:none}}
 
 
-/* ЭКОРАЙОН — MAXIMUM MOTION EXPERIENCE */
+/* ЭкоШкола Ошмяны — MAXIMUM MOTION EXPERIENCE */
 :root{--eco-motion-ease:cubic-bezier(.2,.8,.2,1)}
 html{scroll-behavior:smooth}
 body{isolation:isolate}

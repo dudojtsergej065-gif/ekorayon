@@ -1,0 +1,39 @@
+<%- include('partials/header') %>
+<section class="form-wrap wide">
+ <h1><%= deputyMode?'Редактирование учителя':'Редактирование учётной записи' %></h1>
+ <p class="muted">Изменения вступят в силу после сохранения. Если меняете пароль, укажите новый; пустое поле оставит прежний пароль.</p>
+ <form method="post" action="<%= action %>" class="panel form">
+  <label>ФИО<input name="name" value="<%= account.name %>" autocomplete="name" minlength="3" maxlength="120" required></label>
+  <label>Электронная почта / логин<input type="email" name="email" value="<%= account.email %>" autocomplete="username" required></label>
+  <% if(!deputyMode){ %>
+   <label>Тип аккаунта<select name="role" id="accountRole" required>
+    <option value="school" <%= account.role==='school'?'selected':'' %>>Аккаунт школы</option>
+    <option value="education_head" <%= account.role==='education_head'?'selected':'' %>>Начальник управления образования</option>
+    <option value="deputy" <%= account.role==='deputy'?'selected':'' %>>Завуч школы</option>
+    <option value="teacher" <%= account.role==='teacher'?'selected':'' %>>Учитель</option>
+   </select></label>
+   <label id="schoolField">Школа<select name="school_id" id="schoolSelect"><option value="">Выберите школу</option><% schools.forEach(s=>{ %><option value="<%= s.id %>" <%= Number(account.school_id)===Number(s.id)?'selected':'' %>><%= s.name %></option><% }) %></select></label>
+  <% } else { %>
+   <input type="hidden" name="school_id" value="<%= account.school_id %>">
+   <p class="muted">Школа: аккаунт остаётся в вашей школе.</p>
+  <% } %>
+  <label id="classField">Закреплённый класс<select name="class_id" id="classSelect"><option value="">Не назначен</option><% classes.forEach(c=>{ %><option value="<%= c.id %>" data-school="<%= c.school_id %>" <%= Number(account.class_id)===Number(c.id)?'selected':'' %>><%= c.name %></option><% }) %></select></label>
+  <label>Новый пароль (необязательно)<input type="password" name="password" minlength="10" autocomplete="new-password" placeholder="Оставьте пустым, чтобы не менять"></label>
+  <label class="check-row"><input type="checkbox" name="active" <%= account.active?'checked':'' %>> Учётная запись активна</label>
+  <div class="form-actions"><button class="btn primary">Сохранить изменения</button><a class="btn ghost" href="<%= deputyMode?'/deputy-panel':'/admin/users' %>">Отмена</a></div>
+ </form>
+</section>
+<% if(!deputyMode){ %>
+<script>
+const role=document.getElementById('accountRole'),schoolField=document.getElementById('schoolField'),school=document.getElementById('schoolSelect'),classField=document.getElementById('classField'),cls=document.getElementById('classSelect');
+function syncAccountFields(){
+ const teacher=role.value==='teacher',needsSchool=['school','deputy','teacher'].includes(role.value);
+ schoolField.hidden=!needsSchool;school.required=needsSchool;
+ classField.hidden=!teacher;cls.required=teacher;
+ [...cls.options].forEach(o=>{if(!o.value)return;o.hidden=teacher&&o.dataset.school!==school.value;});
+ if(!teacher)cls.value='';
+}
+role.addEventListener('change',syncAccountFields);school.addEventListener('change',syncAccountFields);syncAccountFields();
+</script>
+<% } %>
+<%- include('partials/footer') %>

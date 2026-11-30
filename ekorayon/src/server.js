@@ -473,7 +473,7 @@ app.get('/deputy-panel',requireDeputy,async(req,res,next)=>{try{
  query("SELECT u.id,u.name,u.email,c.name class_name,u.active FROM users u LEFT JOIN classes c ON c.id=u.class_id WHERE u.school_id=$1 AND u.role='teacher' ORDER BY c.name",[sid]),
  query("SELECT COUNT(*)::int count FROM classes WHERE school_id=$1 AND active=true",[sid])
  ]);
- const pendingEntries=await query(`SELECT e.id,e.quantity,e.created_at,m.name material_name,c.name class_name FROM collection_entries e JOIN materials m ON m.code=e.material_code LEFT JOIN classes c ON c.id=e.class_id WHERE e.school_id=$1 AND e.status='pending' ORDER BY e.created_at DESC LIMIT 50`,[sid]);
+ const pendingEntries=await query(`SELECT e.id,e.quantity,e.created_at,e.certificate_type,e.student_name,m.name material_name,c.name class_name FROM collection_entries e JOIN materials m ON m.code=e.material_code LEFT JOIN classes c ON c.id=e.class_id WHERE e.school_id=$1 AND e.status='pending' ORDER BY e.created_at DESC LIMIT 50`,[sid]);
  res.render('deputy-dashboard',{title:'Кабинет завуча',school:school.rows[0],requests:requests.rows,teachers:teachers.rows,classCount:classes.rows[0].count,entries:pendingEntries.rows});
  }catch(e){next(e)}});
 app.post('/deputy/teacher-requests/:id',requireDeputy,async(req,res,next)=>{try{await reviewTeacherRequest(req,res,req.params.id,req.session.user.school_id);}catch(e){next(e)}});

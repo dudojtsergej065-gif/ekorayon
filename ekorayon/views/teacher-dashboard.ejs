@@ -1,1 +1,53 @@
-<%- include('partials/header') %><section class="page-head"><span class="eyebrow">КАБИНЕТ УЧИТЕЛЯ</span><h1><%= classInfo.class_name %></h1><p><%= classInfo.school_name %> · Вы отвечаете только за этот класс.</p><a class="btn primary" href="/teacher/entries/new">＋ Добавить результат класса</a></section><section class="section"><h2>Записи моего класса</h2><div class="table-wrap"><table><thead><tr><th>Дата</th><th>Вторсырьё</th><th>Количество</th><th>Статус</th><th>Действие</th></tr></thead><tbody><% entries.forEach(e=>{ %><tr><td><%= new Date(e.created_at).toLocaleDateString('ru-RU') %></td><td><%= e.material_name %></td><td><%= e.quantity %> кг</td><td><%= ({pending:'Ожидает проверки',approved:'Подтверждено',correction:'Требует исправления'})[e.status]||e.status %></td><td><form method="post" action="/teacher/entries/<%= e.id %>/delete" onsubmit="return confirm('Удалить запись этого класса?');"><input type="hidden" name="confirm" value="DELETE"><button class="btn tiny danger">Удалить</button></form></td></tr><% }) %></tbody></table><% if(!entries.length){ %><div class="empty">Пока нет записей. Добавьте первый результат класса.</div><% } %></div></section><%- include('partials/footer') %>
+<%- include('partials/header') %>
+<section class="page-head">
+ <span class="eyebrow">КАБИНЕТ УЧИТЕЛЯ</span>
+ <h1><%= classInfo.class_name %></h1>
+ <p><%= classInfo.school_name %> · Вы отвечаете только за этот класс.</p>
+ <a class="btn primary" href="/teacher/entries/new">＋ Добавить результат класса</a>
+</section>
+<section class="stats-grid">
+ <div class="stat"><span>Учеников в классе</span><strong><%= classInfo.roster_count %></strong></div>
+ <div class="stat"><span>Класс закреплён за вами</span><strong>✓</strong></div>
+</section>
+<section class="section panel">
+ <div class="section-head">
+  <div><span class="eyebrow">СОСТАВ КЛАССА</span><h2>Ученики моего класса</h2><p class="muted">Добавляйте учеников по одному или загрузите сразу весь список из Excel. Численность школы обновится автоматически.</p></div>
+ </div>
+ <div class="dashboard-grid">
+  <div>
+   <h3>Добавить вручную</h3>
+   <form method="post" action="/teacher/students" class="stack-form">
+    <label for="student-full-name">Фамилия, имя и отчество ученика</label>
+    <input id="student-full-name" name="full_name" type="text" minlength="3" maxlength="120" placeholder="Например, Иванов Иван Иванович" required>
+    <button class="btn primary">Добавить ученика</button>
+   </form>
+  </div>
+  <div>
+   <h3>Загрузить из Excel</h3>
+   <p class="muted">Скачайте шаблон, внесите ФИО — по одному ученику в каждой строке — и загрузите заполненный файл.</p>
+   <div class="inline-form">
+    <a class="btn ghost" href="/teacher/students/template.xlsx">Скачать шаблон Excel</a>
+    <a class="btn ghost" href="/teacher/students.xlsx">Скачать список класса</a>
+   </div>
+   <form method="post" action="/teacher/students/import" enctype="multipart/form-data" class="stack-form">
+    <label for="student-roster-file">Заполненный файл Excel (.xlsx)</label>
+    <input id="student-roster-file" type="file" name="roster" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+    <button class="btn primary">Загрузить учеников</button>
+   </form>
+  </div>
+ </div>
+ <p class="muted">Важно: указывайте только ФИО. Не добавляйте телефоны, домашние адреса, даты рождения и другие личные сведения. Повторяющиеся ФИО не будут добавлены повторно.</p>
+ <h3>Список класса · <%= students.length %></h3>
+ <% if(students.length){ %>
+ <div class="table-wrap"><table><thead><tr><th>№</th><th>ФИО ученика</th></tr></thead><tbody>
+ <% students.forEach((student,index)=>{ %><tr><td><%= index+1 %></td><td><%= student.full_name %></td></tr><% }) %>
+ </tbody></table></div>
+ <% } else { %><div class="empty">Список пока пуст. Добавьте первого ученика или загрузите заполненный шаблон Excel.</div><% } %>
+</section>
+<section class="section">
+ <h2>Записи моего класса</h2>
+ <div class="table-wrap"><table><thead><tr><th>Дата</th><th>Вторсырьё</th><th>Количество</th><th>Статус</th><th>Действие</th></tr></thead><tbody>
+ <% entries.forEach(e=>{ %><tr><td><%= new Date(e.created_at).toLocaleDateString('ru-RU') %></td><td><%= e.material_name %></td><td><%= e.quantity %> кг</td><td><%= ({pending:'Ожидает проверки',approved:'Подтверждено',correction:'Требует исправления'})[e.status]||e.status %></td><td><form method="post" action="/teacher/entries/<%= e.id %>/delete" onsubmit="return confirm('Удалить запись этого класса?');"><input type="hidden" name="confirm" value="DELETE"><button class="btn tiny danger">Удалить</button></form></td></tr><% }) %>
+ </tbody></table><% if(!entries.length){ %><div class="empty">Пока нет записей. Добавьте первый результат класса.</div><% } %></div>
+</section>
+<%- include('partials/footer') %>

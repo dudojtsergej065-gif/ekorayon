@@ -6,7 +6,7 @@
   {min:100,name:'Защитник природы',icon:'🛡️',desc:'Ты уже заметно меняешь мир вокруг'},
   {min:300,name:'Эко-эксперт',icon:'🌿',desc:'Знания и действия превращаются в результат'},
   {min:700,name:'Хранитель планеты',icon:'🌍',desc:'Твой вклад вдохновляет других'},
-  {min:1500,name:'Легенда ЭКОРАЙОНА',icon:'✨',desc:'Высший уровень экологического мастерства'}
+  {min:1500,name:'Легенда ЭкоШколы Ошмяны',icon:'✨',desc:'Высший уровень экологического мастерства'}
  ];
  let levelIndex=0;levels.forEach((l,i)=>{if(score>=l.min)levelIndex=i});
  const level=levels[levelIndex],nextLevel=levels[levelIndex+1]||null;
@@ -19,7 +19,7 @@
  <div class="eu-hero-copy"><span class="eu-kicker">✦ ТВОЯ ЭКОЛОГИЧЕСКАЯ ВСЕЛЕННАЯ</span><h1>ЭКО<em>МИР</em></h1>
  <p>Здесь реальные добрые дела превращаются в уровни, достижения и растущий виртуальный мир. Исследуй, играй и меняй район!</p>
  <div class="eu-hero-actions"><a class="eu-button" href="#passport">Открыть мой эко-паспорт ↘</a><a class="eu-link" href="/impact">Результаты района ↗</a></div>
- <div class="eu-live-note"><i></i> Данные о школах и результатах — из платформы ЭКОРАЙОН</div></div>
+ <div class="eu-live-note"><i></i> Данные о школах и результатах — из платформы ЭкоШкола Ошмяны</div></div>
  <div class="eu-planet-wrap"><div class="eu-planet-ring"></div><div class="eu-planet">🌍</div><span class="eu-float eu-float-a">🌱</span><span class="eu-float eu-float-b">♻️</span><span class="eu-float eu-float-c">✨</span><div class="eu-planet-label">НАША ОБЩАЯ ПЛАНЕТА</div></div>
  <div class="eu-hero-foot"><span>ЭКОМИР / 2026</span><span>МАЛЕНЬКИЕ ДЕЙСТВИЯ · БОЛЬШИЕ ПЕРЕМЕНЫ</span></div>
 </section>
@@ -47,7 +47,7 @@
   <div class="eu-map-toolbar"><span><i></i> СЕТЬ УЧАСТНИКОВ / ДАННЫЕ ПЛАТФОРМЫ</span><b><%= schools.length %> ШКОЛ</b></div>
   <div class="eu-map-canvas" id="euMapCanvas">
    <svg class="eu-map-lines" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="euLineGlow"><stop stop-color="#54d99b" stop-opacity=".05"/><stop offset=".5" stop-color="#8af0b8" stop-opacity=".8"/><stop offset="1" stop-color="#54d99b" stop-opacity=".05"/></linearGradient></defs><path d="M500 280 L170 105 M500 280 L390 90 M500 280 L720 105 M500 280 L850 250 M500 280 L760 455 M500 280 L360 465 M500 280 L130 330" stroke="url(#euLineGlow)" stroke-width="2" fill="none" stroke-dasharray="7 9"/><circle cx="500" cy="280" r="115" fill="none" stroke="#75e8ad" stroke-opacity=".15" stroke-dasharray="3 9"/><circle cx="500" cy="280" r="185" fill="none" stroke="#75e8ad" stroke-opacity=".1" stroke-dasharray="2 12"/></svg>
-   <div class="eu-map-hub"><span>🌍</span><b>ЭКОРАЙОН</b><small>ЕДИНАЯ ЭКОСЕТЬ</small><i></i></div>
+   <div class="eu-map-hub"><span>🌍</span><b>ЭкоШкола Ошмяны</b><small>ЕДИНАЯ ЭКОСЕТЬ</small><i></i></div>
    <% schools.forEach((s,i)=>{ %><button type="button" class="eu-map-node" style="--node-index:<%= i %>" data-name="<%= s.name %>" data-place="<%= s.locality||s.address||'Школа-участник' %>" data-kg="<%= Number(s.kg||0).toLocaleString('ru-RU') %>" data-url="/schools/<%= s.id %>"><span><%= ['🌱','🌳','♻️','🌿','🏫'][i%5] %></span><b><%= s.name %></b><small><%= Number(s.kg).toLocaleString('ru-RU') %> кг</small></button><% }) %>
    <% if(!schools.length){ %><div class="eu-map-empty">🌱<br>Школы появятся здесь после подключения к платформе.</div><% } %>
    <div class="eu-map-scan"></div>
@@ -58,7 +58,7 @@
 </section>
 <section class="eu-section">
  <div class="eu-section-head"><div><span class="eu-eyebrow">03 / ВИРТУАЛЬНАЯ ПРИРОДА</span><h2>Мой эко-сад</h2><p>Сад показывает уровень экологической активности. Чем больше подтверждённых баллов у школы, тем пышнее виртуальный мир.</p></div><span class="eu-section-symbol">🌳</span></div>
- <div class="eu-garden" data-stage="<%= gardenStage %>"><div class="eu-garden-sky"><span>☀️</span><i>☁️</i><b>☁️</b></div><div class="eu-garden-ground"><div class="eu-garden-tree tree-small">🌳</div><div class="eu-garden-tree tree-main"><%= gardenPlants[gardenStage] %></div><div class="eu-garden-tree tree-flower"><%= gardenStage>=2?'🌼':'🌱' %></div><div class="eu-garden-house">🏡</div><div class="eu-garden-bush">🌿</div><div class="eu-garden-bush bush-two">🌷</div></div><div class="eu-garden-caption"><b><%= user&&user.role==='school'?'Сад школы «'+(myStats?.school_name||'')+'»':'Общий сад ЭКОРАЙОНА' %></b><span><%= user&&user.role==='school'?level.name:'Каждая школа помогает ему расти' %></span></div></div>
+ <div class="eu-garden" data-stage="<%= gardenStage %>"><div class="eu-garden-sky"><span>☀️</span><i>☁️</i><b>☁️</b></div><div class="eu-garden-ground"><div class="eu-garden-tree tree-small">🌳</div><div class="eu-garden-tree tree-main"><%= gardenPlants[gardenStage] %></div><div class="eu-garden-tree tree-flower"><%= gardenStage>=2?'🌼':'🌱' %></div><div class="eu-garden-house">🏡</div><div class="eu-garden-bush">🌿</div><div class="eu-garden-bush bush-two">🌷</div></div><div class="eu-garden-caption"><b><%= user&&user.role==='school'?'Сад школы «'+(myStats?.school_name||'')+'»':'Общий сад ЭкоШколы Ошмяны' %></b><span><%= user&&user.role==='school'?level.name:'Каждая школа помогает ему расти' %></span></div></div>
 </section>
 <section class="eu-section">
  <div class="eu-section-head"><div><span class="eu-eyebrow">04 / ЗНАНИЯ В ДЕЙСТВИИ</span><h2>Эко-квиз</h2><p>Проверь себя! Выбери один ответ в каждом вопросе и узнай свой результат.</p></div><span class="eu-section-symbol">🧠</span></div>

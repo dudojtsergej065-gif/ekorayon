@@ -2,7 +2,7 @@
   "name": "ekorayon",
   "version": "1.0.0",
   "private": true,
-  "description": "ЭКОРАЙОН — районная система учёта сбора вторсырья школами",
+  "description": "ЭкоШкола Ошмяны — платформа экологических инициатив и учёта сбора вторсырья школами Ошмянского района",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

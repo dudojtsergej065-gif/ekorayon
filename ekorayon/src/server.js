@@ -460,7 +460,7 @@ app.get('/deputy-panel',requireDeputy,async(req,res,next)=>{try{
  const [school,requests,teachers,classes]=await Promise.all([
  query('SELECT * FROM schools WHERE id=$1',[sid]),
  query("SELECT * FROM teacher_registration_requests WHERE school_id=$1 AND status='pending' ORDER BY created_at",[sid]),
- query("SELECT u.name,u.email,c.name class_name,u.active FROM users u LEFT JOIN classes c ON c.id=u.class_id WHERE u.school_id=$1 AND u.role='teacher' ORDER BY c.name",[sid]),
+ query("SELECT u.id,u.name,u.email,c.name class_name,u.active FROM users u LEFT JOIN classes c ON c.id=u.class_id WHERE u.school_id=$1 AND u.role='teacher' ORDER BY c.name",[sid]),
  query("SELECT COUNT(*)::int count FROM classes WHERE school_id=$1 AND active=true",[sid])
  ]);
  const pendingEntries=await query(`SELECT e.id,e.quantity,e.created_at,m.name material_name,c.name class_name FROM collection_entries e JOIN materials m ON m.code=e.material_code LEFT JOIN classes c ON c.id=e.class_id WHERE e.school_id=$1 AND e.status='pending' ORDER BY e.created_at DESC LIMIT 50`,[sid]);

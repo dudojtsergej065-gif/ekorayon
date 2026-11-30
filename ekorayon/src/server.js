@@ -320,7 +320,7 @@ app.get('/hall-of-fame',async(req,res,next)=>{try{
  }catch(e){next(e)}});
 app.get('/impact',async(req,res,next)=>{try{
  const [totals,materials,events]=await Promise.all([
- query(`SELECT COALESCE(SUM(quantity),0)::numeric(14,2) kg,COUNT(DISTINCT school_id)::int schools,COUNT(*)::int entries FROM collection_entries WHERE status='approved'`),
+ query(`SELECT COALESCE(SUM(quantity),0)::numeric(14,2) kg,COUNT(DISTINCT school_id)::int schools,COUNT(*)::int entries FROM collection_entries WHERE status='approved' AND material_code IN ('paper','plastic')`),
  query(`SELECT m.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) total FROM materials m LEFT JOIN collection_entries e ON e.material_code=m.code AND e.status='approved' WHERE m.enabled=true GROUP BY m.code,m.name ORDER BY total DESC`),
  query("SELECT COUNT(*)::int count FROM mission_submissions WHERE status='approved'")]);
  res.render('impact',{title:req.session.lang==='by'?'Экалагічны вынік':'Экологический результат',totals:totals.rows[0],materials:materials.rows,events:events.rows[0]});

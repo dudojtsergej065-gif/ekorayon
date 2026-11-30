@@ -51,7 +51,9 @@ app.use(async (req, res, next) => {
 function requireAuth(req,res,next){ if(!req.session.user) return res.redirect('/login'); next(); }
 function requireAdmin(req,res,next){ if(!req.session.user || !['admin','staff'].includes(req.session.user.role)) return res.status(403).render('error',{title:'Нет доступа',message:'Этот раздел доступен только администрации.'}); next(); }
 function requireMainAdmin(req,res,next){ if(!req.session.user || req.session.user.role!=='admin') return res.status(403).render('error',{title:'Нет доступа',message:'Требуются права главного администратора.'}); next(); }
-function requireSchool(req,res,next){ if(!req.session.user){req.session.returnTo=req.originalUrl;return res.redirect('/login');} if(req.session.user.role!=='school')return res.status(403).render('error',{title:'Нет доступа',message:'Раздел доступен только школе.'}); next(); }
+function requireSchool(req,res,next){ if(!req.session.user){req.session.returnTo=req.originalUrl;return res.redirect('/login');} if(req.session.user.role!=='school')return res.status(403).render('error',{title:'Нет доступа',message:'Раздел доступен только школьному кабинету.'}); next(); }
+function requireDeputy(req,res,next){if(!req.session.user||req.session.user.role!=='deputy'||!req.session.user.school_id)return res.status(403).render('error',{title:'Нет доступа',message:'Раздел доступен завучу своей школы.'});next();}
+function requireTeacher(req,res,next){if(!req.session.user||req.session.user.role!=='teacher'||!req.session.user.school_id||!req.session.user.class_id)return res.status(403).render('error',{title:'Нет доступа',message:'Раздел доступен только подтверждённому учителю.'});next();}
 function redirectMsg(res,path,message){ res.redirect(path + (path.includes('?')?'&':'?') + 'message=' + encodeURIComponent(message)); }
 async function audit(user, action, entity=null, entityId=null, details={}) { try { await query('INSERT INTO audit_log(actor_id,action,entity,entity_id,details) VALUES($1,$2,$3,$4,$5)',[user?.id||null,action,entity,entityId,JSON.stringify(details)]); } catch(e){ console.error('audit:',e.message); } }
 async function notify({userId=null,schoolId=null,title,body}) { await query('INSERT INTO notifications(user_id,school_id,title,body) VALUES($1,$2,$3,$4)',[userId,schoolId,title,body]); }
@@ -377,6 +379,20 @@ app.post('/school/avatar',requireSchool,async(req,res,next)=>{try{
  }catch(e){next(e)}});
 app.get('/news/:id',async(req,res,next)=>{try{const r=await query(`SELECT n.*,s.name school_name FROM news n LEFT JOIN schools s ON s.id=n.school_id WHERE n.id=$1 AND n.status='published'`,[req.params.id]);if(!r.rowCount)return res.status(404).render('error',{title:'Не найдено',message:'Материал не найден.'});res.render('news-detail',{title:r.rows[0].title,item:r.rows[0]});}catch(e){next(e)}});
 
+// Регистрация учителей: доступ появляется только после одобрения заявки.
+app.get('/register-teacher',async(req,res,next)=>{try{const schools=await query("SELECT id,name,locality FROM schools WHERE status='active' ORDER BY name");res.render('teacher-register',{title:'Регистрация учителя',schools:schools.rows});}catch(e){next(e)}});
+app.post('/register-teacher',loginLimiter,async(req,res,next)=>{try{
+ const name=String(req.body.name||'').trim(),email=String(req.body.email||'').trim().toLowerCase(),password=String(req.body.password||''),schoolId=Number(req.body.school_id),className=String(req.body.class_name||'').trim();
+ const schools=await query("SELECT id,name,locality FROM schools WHERE status='active' ORDER BY name");
+ if(name.length<3||!email||password.length<10||!Number.isInteger(schoolId)||className.length<1||className.length>40)return res.status(400).render('teacher-register',{title:'Регистрация учителя',schools:schools.rows,error:'Проверьте поля. Пароль должен содержать не менее 10 символов.'});
+ const school=await query("SELECT id FROM schools WHERE id=$1 AND status='active'",[schoolId]);if(!school.rowCount)return redirectMsg(res,'/register-teacher','Выберите действующую школу.');
+ const exists=await query("SELECT id FROM users WHERE lower(email)=lower($1) UNION ALL SELECT id FROM teacher_registration_requests WHERE lower(email)=lower($1) AND status='pending' LIMIT 1",[email]);if(exists.rowCount)return redirectMsg(res,'/register-teacher','Этот адрес уже используется или ожидает подтверждения.');
+ const hash=await bcrypt.hash(password,12);
+ await query("INSERT INTO teacher_registration_requests(name,email,password_hash,school_id,class_name) VALUES($1,$2,$3,$4,$5)",[name,email,hash,schoolId,className]);
+ await notify({schoolId,title:'Новая заявка учителя',body:name+' подал(а) заявку на класс '+className+'.'});
+ res.render('teacher-register',{title:'Заявка отправлена',schools:[],success:'Заявка отправлена. Доступ появится после подтверждения завучом школы или главным администратором.'});
+ }catch(e){if(e.code==='23505')return redirectMsg(res,'/register-teacher','Заявка с такими данными уже существует.');next(e)}});
+ 
 // Login, registration request, feedback
 app.get('/login',(req,res)=>res.render('login',{title:'Вход'}));
 app.post('/login',loginLimiter,async(req,res,next)=>{try{
@@ -384,7 +400,7 @@ app.post('/login',loginLimiter,async(req,res,next)=>{try{
  const r=await query('SELECT u.*,s.name school_name FROM users u LEFT JOIN schools s ON s.id=u.school_id WHERE lower(email)=lower($1)',[String(email||'').trim()]);
  const u=r.rows[0];
  if(!u||!u.active||!(await bcrypt.compare(String(password||''),u.password_hash)))return res.status(401).render('login',{title:'Вход',error:'Неверный логин или пароль.'});
- const authenticatedUser={id:u.id,name:u.name,email:u.email,role:u.role,school_id:u.school_id,school_name:u.school_name};
+ const authenticatedUser={id:u.id,name:u.name,email:u.email,role:u.role,school_id:u.school_id,school_name:u.school_name,class_id:u.class_id};
  const returnTo=req.session.returnTo;
  const safeReturnTo=typeof returnTo==='string'&&returnTo.startsWith('/')&&!returnTo.startsWith('//')?returnTo:'/dashboard';
  // Rotate the session identifier after authentication to prevent session fixation.
@@ -400,8 +416,75 @@ app.post('/register-school',loginLimiter,async(req,res,next)=>{try{const {name,a
 app.get('/feedback',(req,res)=>{const x=2+Math.floor(Math.random()*8),y=1+Math.floor(Math.random()*8);req.session.captchaAnswer=x+y;res.locals.captchaQuestion=`Сколько будет ${x} + ${y}?`;res.render('feedback',{title:'Обратная связь'});});
 app.post('/feedback',loginLimiter,async(req,res,next)=>{try{const {name,contact,subject,message,answer}=req.body;const a=Number(req.session.captchaAnswer);if(!name||!contact||!subject||!message||!(await verifyCaptcha(req)))return res.status(400).render('feedback',{title:'Обратная связь',error:'Проверьте заполнение полей и ответ на проверочный вопрос.'});await query('INSERT INTO feedback(name,contact,subject,message) VALUES($1,$2,$3,$4)',[name,contact,subject,message]);req.session.captchaAnswer=null;res.render('feedback',{title:'Обратная связь',success:'Сообщение отправлено администрации.'});}catch(e){next(e)}});
 
+async function reviewTeacherRequest(req,res,id,schoolScope){
+ const back=schoolScope?'/deputy-panel':'/admin/teacher-requests',status=String(req.body.status||'');
+ if(!['approved','rejected'].includes(status))return redirectMsg(res,back,'Выберите действие.');
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  const found=await client.query("SELECT * FROM teacher_registration_requests WHERE id=$1 AND status='pending'"+(schoolScope?' AND school_id=$2':'')+" FOR UPDATE",schoolScope?[id,schoolScope]:[id]);
+  if(!found.rowCount){await client.query('ROLLBACK');return redirectMsg(res,back,'Заявка уже обработана или не относится к вашей школе.');}
+  const r=found.rows[0];
+  if(status==='approved'){
+   const ins=await client.query("INSERT INTO classes(school_id,name) VALUES($1,$2) ON CONFLICT(school_id,name) DO NOTHING RETURNING id",[r.school_id,r.class_name]);
+   const cls=ins.rowCount?ins.rows[0]:(await client.query("SELECT id FROM classes WHERE school_id=$1 AND lower(name)=lower($2) FOR UPDATE",[r.school_id,r.class_name])).rows[0];
+   if(!cls)throw new Error('Не удалось создать класс.');
+   const busy=await client.query("SELECT id FROM users WHERE class_id=$1 AND role='teacher' AND active=true",[cls.id]);
+   if(busy.rowCount)throw new Error('У этого класса уже есть ответственный учитель.');
+   await client.query("INSERT INTO users(name,email,password_hash,role,school_id,class_id) VALUES($1,$2,$3,'teacher',$4,$5)",[r.name,r.email,r.password_hash,r.school_id,cls.id]);
+  }
+  await client.query("UPDATE teacher_registration_requests SET status=$1,reviewed_by=$2,reviewed_at=NOW() WHERE id=$3",[status,req.session.user.id,r.id]);
+  await client.query('COMMIT');
+  await audit(req.session.user,status==='approved'?'approve_teacher':'reject_teacher','teacher_registration_requests',r.id,{school_id:r.school_id,class_name:r.class_name});
+  await notify({schoolId:r.school_id,title:status==='approved'?'Учитель зарегистрирован':'Заявка учителя отклонена',body:status==='approved'?'Заявка '+r.name+' на класс '+r.class_name+' подтверждена.':'Заявка '+r.name+' не была одобрена.'});
+  return redirectMsg(res,back,status==='approved'?'Учитель зарегистрирован, класс закреплён за ним.':'Заявка отклонена.');
+ }catch(e){await client.query('ROLLBACK');if(e.code==='23505')return redirectMsg(res,back,'Этот класс уже закреплён за другим учителем или адрес уже используется.');if(e.message==='У этого класса уже есть ответственный учитель.')return redirectMsg(res,back,e.message);throw e;}
+ finally{client.release();}
+}
+app.get('/deputy-panel',requireDeputy,async(req,res,next)=>{try{
+ const sid=req.session.user.school_id;
+ const [school,requests,teachers,classes]=await Promise.all([
+ query('SELECT * FROM schools WHERE id=$1',[sid]),
+ query("SELECT * FROM teacher_registration_requests WHERE school_id=$1 AND status='pending' ORDER BY created_at",[sid]),
+ query("SELECT u.name,u.email,c.name class_name,u.active FROM users u LEFT JOIN classes c ON c.id=u.class_id WHERE u.school_id=$1 AND u.role='teacher' ORDER BY c.name",[sid]),
+ query("SELECT COUNT(*)::int count FROM classes WHERE school_id=$1 AND active=true",[sid])
+ ]);
+ res.render('deputy-dashboard',{title:'Кабинет завуча',school:school.rows[0],requests:requests.rows,teachers:teachers.rows,classCount:classes.rows[0].count});
+ }catch(e){next(e)}});
+app.post('/deputy/teacher-requests/:id',requireDeputy,async(req,res,next)=>{try{await reviewTeacherRequest(req,res,req.params.id,req.session.user.school_id);}catch(e){next(e)}});
+app.get('/teacher-panel',requireTeacher,async(req,res,next)=>{try{
+ const u=req.session.user;
+ const [cls,entries]=await Promise.all([
+ query("SELECT c.name class_name,s.name school_name FROM classes c JOIN schools s ON s.id=c.school_id WHERE c.id=$1 AND c.school_id=$2",[u.class_id,u.school_id]),
+ query("SELECT e.*,m.name material_name FROM collection_entries e JOIN materials m ON m.code=e.material_code WHERE e.class_id=$1 AND e.school_id=$2 ORDER BY e.created_at DESC LIMIT 30",[u.class_id,u.school_id])
+ ]);
+ if(!cls.rowCount)return res.status(403).render('error',{title:'Нет доступа',message:'Класс больше не доступен.'});
+ res.render('teacher-dashboard',{title:'Кабинет учителя',classInfo:cls.rows[0],entries:entries.rows});
+ }catch(e){next(e)}});
+app.get('/teacher/entries/new',requireTeacher,async(req,res,next)=>{try{const m=await query('SELECT code,name FROM materials ORDER BY name');res.render('teacher-entry-form',{title:'Новая запись класса',materials:m.rows});}catch(e){next(e)}});
+app.post('/teacher/entries',requireTeacher,async(req,res,next)=>{try{
+ const q=Number(req.body.quantity),material=String(req.body.material_code||'');
+ if(!Number.isFinite(q)||q<=0)return redirectMsg(res,'/teacher/entries/new','Укажите количество больше нуля.');
+ const valid=await query('SELECT code FROM materials WHERE code=$1',[material]);if(!valid.rowCount)return redirectMsg(res,'/teacher/entries/new','Выберите вид вторсырья.');
+ const ins=await query("INSERT INTO collection_entries(school_id,class_id,material_code,quantity,period_month,note,created_by) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id",[req.session.user.school_id,req.session.user.class_id,material,q,monthStart(req.body.period_month),String(req.body.note||'').slice(0,500)||null,req.session.user.id]);
+ await query("INSERT INTO entry_history(entry_id,action,details,actor_id) VALUES($1,'created',$2,$3)",[ins.rows[0].id,JSON.stringify({quantity:q,material_code:material}),req.session.user.id]);
+ await notify({schoolId:req.session.user.school_id,title:'Новая запись от учителя',body:'Классная запись ожидает проверки.'});
+ await audit(req.session.user,'teacher_create_entry','collection_entries',ins.rows[0].id);
+ res.redirect('/teacher-panel?message='+encodeURIComponent('Запись отправлена на проверку.'));
+ }catch(e){next(e)}});
+app.get('/education-panel',requireAuth,async(req,res,next)=>{if(req.session.user.role!=='education_head')return res.status(403).render('error',{title:'Нет доступа',message:'Раздел доступен начальнику управления образования.'});try{
+ const [schools,classes,approved,pending,teachers]=await Promise.all([
+ query("SELECT COUNT(*)::int count FROM schools WHERE status='active'"),
+ query("SELECT COUNT(*)::int count FROM classes WHERE active=true"),
+ query("SELECT COALESCE(SUM(quantity),0)::numeric(14,2) total FROM collection_entries WHERE status='approved'"),
+ query("SELECT COUNT(*)::int count FROM collection_entries WHERE status='pending'"),
+ query("SELECT COUNT(*)::int count FROM users WHERE role='teacher' AND active=true")
+ ]);
+ res.render('education-dashboard',{title:'Кабинет начальника управления образования',stats:{schools:schools.rows[0].count,classes:classes.rows[0].count,approved:approved.rows[0].total,pending:pending.rows[0].count,teachers:teachers.rows[0].count}});
+ }catch(e){next(e)}});
+ 
 // Dashboard
-app.get('/dashboard',requireAuth,async(req,res,next)=>{try{const u=req.session.user;if(u.role==='school')return res.redirect('/school-panel');if(!['admin','staff'].includes(u.role))return res.redirect('/');const [counts,entries,requests,feedback,tickets]=await Promise.all([query(`SELECT (SELECT COUNT(*) FROM schools WHERE status='active') schools,(SELECT COUNT(*) FROM collection_entries WHERE status='pending') pending,(SELECT COUNT(*) FROM feedback WHERE status='new') feedback,(SELECT COUNT(*) FROM support_tickets WHERE status='new') tickets`),query(`SELECT e.*,s.name school_name,m.name material_name,c.name class_name FROM collection_entries e JOIN schools s ON s.id=e.school_id JOIN materials m ON m.code=e.material_code LEFT JOIN classes c ON c.id=e.class_id ORDER BY e.created_at DESC LIMIT 12`),query(`SELECT cr.*,s.name school_name FROM class_requests cr JOIN schools s ON s.id=cr.school_id WHERE cr.status='pending' ORDER BY cr.created_at DESC LIMIT 8`),query(`SELECT * FROM feedback ORDER BY created_at DESC LIMIT 8`),query(`SELECT t.*,s.name school_name FROM support_tickets t JOIN schools s ON s.id=t.school_id ORDER BY t.created_at DESC LIMIT 8`)]);res.render('admin-dashboard',{title:'Панель администрации',counts:counts.rows[0],entries:entries.rows,requests:requests.rows,feedback:feedback.rows,tickets:tickets.rows});}catch(e){next(e)}});
+app.get('/dashboard',requireAuth,async(req,res,next)=>{try{const u=req.session.user;if(u.role==='school')return res.redirect('/school-panel');if(u.role==='teacher')return res.redirect('/teacher-panel');if(u.role==='deputy')return res.redirect('/deputy-panel');if(u.role==='education_head')return res.redirect('/education-panel');if(!['admin','staff'].includes(u.role))return res.redirect('/');const [counts,entries,requests,feedback,tickets]=await Promise.all([query(`SELECT (SELECT COUNT(*) FROM schools WHERE status='active') schools,(SELECT COUNT(*) FROM collection_entries WHERE status='pending') pending,(SELECT COUNT(*) FROM feedback WHERE status='new') feedback,(SELECT COUNT(*) FROM support_tickets WHERE status='new') tickets`),query(`SELECT e.*,s.name school_name,m.name material_name,c.name class_name FROM collection_entries e JOIN schools s ON s.id=e.school_id JOIN materials m ON m.code=e.material_code LEFT JOIN classes c ON c.id=e.class_id ORDER BY e.created_at DESC LIMIT 12`),query(`SELECT cr.*,s.name school_name FROM class_requests cr JOIN schools s ON s.id=cr.school_id WHERE cr.status='pending' ORDER BY cr.created_at DESC LIMIT 8`),query(`SELECT * FROM feedback ORDER BY created_at DESC LIMIT 8`),query(`SELECT t.*,s.name school_name FROM support_tickets t JOIN schools s ON s.id=t.school_id ORDER BY t.created_at DESC LIMIT 8`)]);res.render('admin-dashboard',{title:'Панель администрации',counts:counts.rows[0],entries:entries.rows,requests:requests.rows,feedback:feedback.rows,tickets:tickets.rows});}catch(e){next(e)}});
 app.get('/school-panel',requireSchool,async(req,res,next)=>{try{const sid=req.session.user.school_id;const [school,classes,entries,notifs,tickets,points,pointHistory,certificates,badges,avatarPoints,materials,rewards,rewardRequests]=await Promise.all([query('SELECT * FROM schools WHERE id=$1',[sid]),query('SELECT c.*,COUNT(st.id)::int AS roster_count FROM classes c LEFT JOIN students st ON st.class_id=c.id WHERE c.school_id=$1 AND c.active=true GROUP BY c.id ORDER BY c.name',[sid]),query(`SELECT e.*,m.name material_name,c.name class_name FROM collection_entries e JOIN materials m ON m.code=e.material_code LEFT JOIN classes c ON c.id=e.class_id WHERE e.school_id=$1 ORDER BY e.created_at DESC LIMIT 20`,[sid]),query('SELECT * FROM notifications WHERE school_id=$1 ORDER BY created_at DESC LIMIT 8',[sid]),query('SELECT * FROM support_tickets WHERE school_id=$1 ORDER BY created_at DESC LIMIT 5',[sid]),query('SELECT COALESCE(SUM(points),0)::numeric(14,2) total FROM point_ledger WHERE school_id=$1',[sid]),query('SELECT kind,points,reason,created_at FROM point_ledger WHERE school_id=$1 ORDER BY created_at DESC LIMIT 10',[sid]),query('SELECT * FROM certificates WHERE school_id=$1 ORDER BY created_at DESC LIMIT 30',[sid]),query('SELECT a.* FROM school_achievements sa JOIN eco_achievements a ON a.id=sa.achievement_id WHERE sa.school_id=$1 ORDER BY sa.earned_at DESC',[sid]),query('SELECT COALESCE(SUM(points),0) total FROM point_ledger WHERE school_id=$1',[sid]),query('SELECT code,name FROM materials ORDER BY name'),query('SELECT * FROM eco_rewards WHERE active=true ORDER BY points_cost,title'),query('SELECT * FROM reward_requests WHERE school_id=$1 ORDER BY created_at DESC LIMIT 10',[sid])]);res.render('school-dashboard',{title:'Кабинет школы',school:school.rows[0],classes:classes.rows,materials:materials.rows,rewards:rewards.rows,rewardRequests:rewardRequests.rows,entries:entries.rows,notifications:notifs.rows,tickets:tickets.rows,points:points.rows[0].total,pointHistory:pointHistory.rows,certificates:certificates.rows,badges:badges.rows,avatarOptions:SCHOOL_AVATARS.filter(a=>Number(avatarPoints.rows[0].total)>=a.points),avatarPoints:Number(avatarPoints.rows[0].total)});}catch(e){next(e)}});
 // School collection data
 app.get('/entries/new',requireSchool,async(req,res,next)=>{try{const c=await query('SELECT * FROM classes WHERE school_id=$1 AND active=true ORDER BY name',[req.session.user.school_id]);const m=await query('SELECT * FROM materials ORDER BY name');const requested=Number(req.query.class_id||0);const selectedClassId=c.rows.some(x=>Number(x.id)===requested)?requested:null;const requestedMaterial=String(req.query.material_code||'');const selectedMaterialCode=m.rows.some(x=>x.code===requestedMaterial)?requestedMaterial:null;res.render('entry-form',{title:'Новая запись',classes:c.rows,materials:m.rows,selectedClassId,selectedMaterialCode});}catch(e){next(e)}});
@@ -545,8 +628,21 @@ app.get('/admin/schools/new',requireAdmin,(req,res)=>res.render('school-form',{t
 app.post('/admin/schools',requireAdmin,async(req,res,next)=>{try{const {name,address,locality,director,contact,students}=req.body;if(!name)return redirectMsg(res,'/admin/schools/new','Название обязательно.');const r=await query(`INSERT INTO schools(name,address,locality,director,contact,students) VALUES($1,$2,$3,$4,$5,$6) RETURNING id`,[name,address||null,locality||null,director||null,contact||null,Math.max(0,Number(students)||0)]);await audit(req.session.user,'create_school','schools',r.rows[0].id);res.redirect('/admin/schools?message='+encodeURIComponent('Школа добавлена. Создайте для неё учётную запись.'));}catch(e){next(e)}});
 app.post('/admin/schools/:id/status',requireMainAdmin,async(req,res,next)=>{try{const status=req.body.status;if(!['active','paused','archived'].includes(status))return redirectMsg(res,'/admin/schools','Недопустимый статус.');await query('UPDATE schools SET status=$1 WHERE id=$2',[status,req.params.id]);await audit(req.session.user,'change_school_status','schools',req.params.id,{status});res.redirect('/admin/schools?message='+encodeURIComponent('Статус школы обновлён.'));}catch(e){next(e)}});
 app.post('/admin/schools/:id/delete',requireMainAdmin,async(req,res,next)=>{try{if(req.body.confirm!=='DELETE')return redirectMsg(res,'/admin/schools','Для удаления требуется подтверждение.');await query('DELETE FROM schools WHERE id=$1',[req.params.id]);await audit(req.session.user,'delete_school','schools',req.params.id);res.redirect('/admin/schools?message='+encodeURIComponent('Школа и связанные данные удалены.'));}catch(e){next(e)}});
-app.get('/admin/users/new',requireMainAdmin,async(req,res,next)=>{try{const s=await query("SELECT id,name FROM schools WHERE status='active' ORDER BY name");res.render('user-form',{title:'Создать аккаунт школы',schools:s.rows});}catch(e){next(e)}});
-app.post('/admin/users',requireMainAdmin,async(req,res,next)=>{try{const {name,email,password,school_id}=req.body;if(!name||!email||!password||password.length<10)return redirectMsg(res,'/admin/users/new','Заполните поля. Пароль — минимум 10 символов.');const hash=await bcrypt.hash(password,12);await query("INSERT INTO users(name,email,password_hash,role,school_id) VALUES($1,$2,$3,'school',$4)",[name,email,hash,school_id]);res.redirect('/admin/schools?message='+encodeURIComponent('Аккаунт школы создан. Передайте временный пароль ответственному безопасным способом.'));}catch(e){next(e)}});
+app.get('/admin/users',requireMainAdmin,async(req,res,next)=>{try{const r=await query("SELECT u.id,u.name,u.email,u.role,u.active,s.name school_name,c.name class_name FROM users u LEFT JOIN schools s ON s.id=u.school_id LEFT JOIN classes c ON c.id=u.class_id ORDER BY CASE u.role WHEN 'education_head' THEN 1 WHEN 'deputy' THEN 2 ELSE 3 END,u.name");res.render('admin-users',{title:'Управление пользователями',accounts:r.rows});}catch(e){next(e)}});
+app.get('/admin/users/new',requireMainAdmin,async(req,res,next)=>{try{const s=await query("SELECT id,name FROM schools WHERE status='active' ORDER BY name");res.render('user-form',{title:'Создать аккаунт',schools:s.rows});}catch(e){next(e)}});
+app.post('/admin/users',requireMainAdmin,async(req,res,next)=>{try{
+ const name=String(req.body.name||'').trim(),email=String(req.body.email||'').trim().toLowerCase(),password=String(req.body.password||''),role=String(req.body.role||''),schoolId=req.body.school_id?Number(req.body.school_id):null;
+ if(!name||!email||password.length<10||!['education_head','deputy'].includes(role))return redirectMsg(res,'/admin/users/new','Заполните поля. Пароль — минимум 10 символов.');
+ if(role==='deputy'&&!schoolId)return redirectMsg(res,'/admin/users/new','Для завуча обязательно выберите школу.');
+ if(role==='education_head'&&schoolId)return redirectMsg(res,'/admin/users/new','Начальник управления не привязывается к школе.');
+ if(schoolId){const school=await query("SELECT id FROM schools WHERE id=$1 AND status='active'",[schoolId]);if(!school.rowCount)return redirectMsg(res,'/admin/users/new','Выбранная школа не найдена или неактивна.');}
+ const hash=await bcrypt.hash(password,12);
+ await query("INSERT INTO users(name,email,password_hash,role,school_id) VALUES($1,$2,$3,$4,$5)",[name,email,hash,role,schoolId]);
+ await audit(req.session.user,'create_user','users',null,{role,email,school_id:schoolId});
+ res.redirect('/admin/users?message='+encodeURIComponent('Аккаунт создан.'));
+ }catch(e){if(e.code==='23505')return redirectMsg(res,'/admin/users/new','Пользователь с таким адресом уже существует.');next(e)}});
+app.get('/admin/teacher-requests',requireMainAdmin,async(req,res,next)=>{try{const r=await query("SELECT r.*,s.name school_name FROM teacher_registration_requests r JOIN schools s ON s.id=r.school_id WHERE r.status='pending' ORDER BY r.created_at");res.render('teacher-requests',{title:'Заявки учителей',requests:r.rows});}catch(e){next(e)}});
+app.post('/admin/teacher-requests/:id',requireMainAdmin,async(req,res,next)=>{try{await reviewTeacherRequest(req,res,req.params.id,null);}catch(e){next(e)}});
 app.get('/admin/class-requests',requireAdmin,async(req,res,next)=>{try{const r=await query('SELECT cr.*,s.name school_name FROM class_requests cr JOIN schools s ON s.id=cr.school_id ORDER BY cr.created_at DESC');res.render('class-requests',{title:'Запросы классов',requests:r.rows});}catch(e){next(e)}});
 app.post('/admin/class-requests/:id',requireAdmin,async(req,res,next)=>{try{const status=req.body.status;const r=await query('UPDATE class_requests SET status=$1,reviewed_by=$2 WHERE id=$3 AND status=\'pending\' RETURNING *',[status,req.session.user.id,req.params.id]);if(r.rowCount&&status==='approved'){const x=r.rows[0];if(x.action==='add')await query('INSERT INTO classes(school_id,name) VALUES($1,$2) ON CONFLICT(school_id,name) DO UPDATE SET active=true',[x.school_id,x.class_name]);else await query('UPDATE classes SET active=false WHERE school_id=$1 AND name=$2',[x.school_id,x.class_name]);}res.redirect('/admin/class-requests');}catch(e){next(e)}});
 app.get('/admin/news',requireAdmin,async(req,res,next)=>{try{const r=await query('SELECT n.*,s.name school_name FROM news n LEFT JOIN schools s ON s.id=n.school_id ORDER BY n.created_at DESC');res.render('admin-news',{title:'Новости и мероприятия',items:r.rows});}catch(e){next(e)}});

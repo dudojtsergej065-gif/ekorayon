@@ -42,6 +42,16 @@ app.use(async (req, res, next) => {
   res.locals.t = (ru, by) => res.locals.lang === 'by' ? by : ru;
   if (req.session.user) {
     try {
+      const account = await query('SELECT u.id,u.name,u.email,u.role,u.school_id,u.class_id,s.name school_name FROM users u LEFT JOIN schools s ON s.id=u.school_id WHERE u.id=$1 AND u.active=true',[req.session.user.id]);
+      if (!account.rowCount) {
+        req.session.user = null;
+        res.locals.user = null;
+        req.session.destroy(()=>{});
+        res.locals.unread = 0;
+        return next();
+      }
+      req.session.user = account.rows[0];
+      res.locals.user = req.session.user;
       const n = await query('SELECT COUNT(*)::int AS count FROM notifications WHERE (user_id=$1 OR (user_id IS NULL AND school_id=$2)) AND read_at IS NULL', [req.session.user.id, req.session.user.school_id]);
       res.locals.unread = n.rows[0].count;
     } catch { res.locals.unread = 0; }

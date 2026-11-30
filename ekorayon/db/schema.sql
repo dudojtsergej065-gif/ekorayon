@@ -55,12 +55,16 @@ CREATE TABLE IF NOT EXISTS student_history (
 CREATE TABLE IF NOT EXISTS materials (
   code TEXT PRIMARY KEY,
   name TEXT NOT NULL,
-  unit TEXT NOT NULL DEFAULT 'кг'
+  unit TEXT NOT NULL DEFAULT 'кг',
+  enabled BOOLEAN NOT NULL DEFAULT true
 );
-INSERT INTO materials(code,name,unit) VALUES
- ('paper','Макулатура (бумага, картон)','кг'),('plastic','Пластик','кг'),('glass','Стекло','кг'),
- ('metal','Металл','кг'),('batteries','Батарейки','кг'),('electronics','Электронные отходы','кг')
-ON CONFLICT (code) DO NOTHING;
+ALTER TABLE materials ADD COLUMN IF NOT EXISTS enabled BOOLEAN NOT NULL DEFAULT true;
+INSERT INTO materials(code,name,unit,enabled) VALUES
+ ('paper','Бумага и картон','кг',true),('plastic','Пластик','кг',true)
+ON CONFLICT (code) DO UPDATE SET name=EXCLUDED.name, enabled=true;
+-- В проекте учитываются только бумага и пластик. Старые записи сохраняются
+-- для целостности истории, но остальные материалы отключаются.
+UPDATE materials SET enabled=(code IN ('paper','plastic'));
 CREATE TABLE IF NOT EXISTS collection_entries (
   id BIGSERIAL PRIMARY KEY,
   school_id BIGINT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
@@ -165,8 +169,9 @@ CREATE TABLE IF NOT EXISTS point_rates (
  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 INSERT INTO point_rates(material_code,points_per_kg) VALUES
- ('paper',2),('plastic',5),('glass',1),('metal',3),('batteries',8),('electronics',10)
+ ('paper',2),('plastic',3)
 ON CONFLICT(material_code) DO NOTHING;
+DELETE FROM point_rates WHERE material_code NOT IN ('paper','plastic');
 -- Согласовать стартовый тариф пластика с заявкой проекта (2 балла за бумагу, 3 за пластик).
 -- Ручные настройки администратора (updated_by заполнен) не перезаписываются.
 UPDATE point_rates SET points_per_kg=3,updated_at=NOW()

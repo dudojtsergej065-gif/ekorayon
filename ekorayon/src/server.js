@@ -515,6 +515,8 @@ app.post('/deputy/messages',requireDeputy,async(req,res,next)=>{try{
  const kind=String(req.body.kind||'message'),subject=String(req.body.subject||'').trim(),body=String(req.body.body||'').trim();
  if(!['message','news','task','info'].includes(kind)||subject.length<3||subject.length>160||body.length<10||body.length>4000)return redirectMsg(res,'/deputy/messages','Заполните тему и сообщение (не менее 10 символов).');
  await query("INSERT INTO deputy_messages(school_id,sender_id,sender_role,kind,subject,body) VALUES($1,$2,'deputy',$3,$4,$5)",[req.session.user.school_id,req.session.user.id,kind,subject,body]);
+ const admins=await query("SELECT id FROM users WHERE role='admin' AND active=true");
+ for(const admin of admins.rows)await notify({userId:admin.id,schoolId:null,title:'Новое сообщение от завуча',body:subject});
  res.redirect('/deputy/messages?message='+encodeURIComponent('Сообщение отправлено.'));
 }catch(e){next(e)}});
 app.get('/admin/deputy-messages',requireMainAdmin,async(req,res,next)=>{try{

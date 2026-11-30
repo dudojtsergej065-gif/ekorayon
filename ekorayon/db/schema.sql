@@ -399,3 +399,28 @@ CREATE TABLE IF NOT EXISTS eco_events (
  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_eco_events_date ON eco_events(active,event_date);
+
+
+-- Роли управления и самостоятельная регистрация учителей.
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check
+ CHECK (role IN ('admin','staff','school','education_head','deputy','teacher'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS class_id BIGINT REFERENCES classes(id) ON DELETE SET NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS users_one_teacher_per_class
+ ON users(class_id) WHERE role='teacher' AND class_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS teacher_registration_requests (
+ id BIGSERIAL PRIMARY KEY,
+ name TEXT NOT NULL,
+ email TEXT NOT NULL,
+ password_hash TEXT NOT NULL,
+ school_id BIGINT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+ class_name TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+ reviewed_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+ reviewed_at TIMESTAMPTZ,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS teacher_request_pending_email
+ ON teacher_registration_requests(lower(email)) WHERE status='pending';
+CREATE INDEX IF NOT EXISTS teacher_requests_school_status
+ ON teacher_registration_requests(school_id,status,created_at DESC);

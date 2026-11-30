@@ -475,8 +475,9 @@ app.get('/deputy/certificates',requireDeputy,async(req,res,next)=>{try{
  res.render('deputy-certificates',{title:'Конструктор грамот',items:r.rows,school:school.rows[0],students:students.rows,classes:classes.rows});
 }catch(e){next(e)}});
 app.post('/deputy/certificates',requireDeputy,async(req,res,next)=>{try{
- const kind=String(req.body.recipient_type||'student'),recipient=String(req.body.recipient_name||'').trim();
+ const kind=String(req.body.recipient_type||'student');let recipient=String(req.body.recipient_name||'').trim();
  const className=String(req.body.class_name||'').trim(),reason=String(req.body.reason||'').trim(),achievement=String(req.body.achievement||'').trim();
+ if(kind==='school'){const ownSchool=await query('SELECT name FROM schools WHERE id=$1',[req.session.user.school_id]);recipient=ownSchool.rows[0]?.name||'';}
  if(!['student','class','school'].includes(kind)||recipient.length<2||recipient.length>180||reason.length<5||reason.length>500||achievement.length>180)return redirectMsg(res,'/deputy/certificates','Проверьте получателя и основание для награждения.');
  if(kind==='class'&&!(await query('SELECT id FROM classes WHERE school_id=$1 AND name=$2 AND active=true',[req.session.user.school_id,recipient])).rowCount)return redirectMsg(res,'/deputy/certificates','Выберите класс своей школы.');
  if(kind==='student'&&!(await query('SELECT id FROM students WHERE school_id=$1 AND full_name=$2',[req.session.user.school_id,recipient])).rowCount)return redirectMsg(res,'/deputy/certificates','Ученик не найден в списке вашей школы.');

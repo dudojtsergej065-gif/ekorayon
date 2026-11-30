@@ -669,7 +669,7 @@ app.get('/certificates/:id/pdf',requireAuth,async(req,res,next)=>{
     const c=r.rows[0];
     const doc=new PDFDocument({size:'A4',layout:'landscape',margin:0,info:{Title:'Грамота ЭкоШкола Ошмяны',Author:'ЭкоШкола Ошмяны',Subject:'Награда за вклад в экологию'}});
     res.setHeader('Content-Type','application/pdf');
-    res.setHeader('Content-Disposition',`inline; filename="ekorayon-certificate-${c.id}.pdf"`);
+    res.setHeader('Content-Disposition',`inline; filename="ekoshkola-oshmyany-certificate-${c.id}.pdf"`);
     res.setHeader('Cache-Control','private, no-store');
     doc.pipe(res);
 
@@ -702,7 +702,7 @@ app.get('/certificates/:id/pdf',requireAuth,async(req,res,next)=>{
 
     // Верхняя плашка бренда.
     doc.roundedRect(W/2-115,51,230,31,15).fill(dark);
-    doc.font('Eco').fontSize(11).fillColor(mint).text('Э К О Р А Й О Н',W/2-105,61,{width:210,align:'center',characterSpacing:1.2});
+    doc.font('Eco').fontSize(11).fillColor(mint).text('Э К О Ш К О Л А   О Ш М Я Н Ы',W/2-105,61,{width:210,align:'center',characterSpacing:1.2});
     doc.font('Eco').fontSize(32).fillColor(green).text('ГРАМОТА',0,105,{width:W,align:'center',characterSpacing:3});
     doc.fontSize(11).fillColor(muted).text('НАГРАЖДАЕТСЯ',0,151,{width:W,align:'center',characterSpacing:2});
 
@@ -736,7 +736,7 @@ app.get('/certificates/:id/pdf',requireAuth,async(req,res,next)=>{
     doc.moveTo(W-285,signY).lineTo(W-105,signY).stroke(green);
     doc.fontSize(9).fillColor(muted).text('Представитель школы',105,signY+8,{width:180,align:'center'});
     doc.text('ЭкоШкола Ошмяны',W-285,signY+8,{width:180,align:'center'});
-    doc.fontSize(8).fillColor(muted).text(`№ ${c.serial_number||('ЭР-'+c.id)}     •     ${new Date(c.created_at).toLocaleDateString('ru-RU')}`,0,H-48,{width:W,align:'center'});
+    doc.fontSize(8).fillColor(muted).text(`№ ${c.serial_number||('ЭШО-'+c.id)}     •     ${new Date(c.created_at).toLocaleDateString('ru-RU')}`,0,H-48,{width:W,align:'center'});
     doc.end();
   }catch(e){next(e)}
 });
@@ -771,7 +771,7 @@ app.get('/admin/backup.xlsx',requireMainAdmin,async(req,res,next)=>{try{
  await audit(req.session.user,'download_backup','database',null,{schools:schools.rowCount,classes:classes.rowCount,students:students.rowCount,entries:entries.rowCount,recyclerConfirmations:confirmations.rowCount,rewardRequests:rewardRequests.rowCount});
  const stamp=new Date().toISOString().slice(0,10);
  res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
- res.setHeader('Content-Disposition',`attachment; filename="ekorayon-backup-${stamp}.xlsx"`);
+ res.setHeader('Content-Disposition',`attachment; filename="ekoshkola-oshmyany-backup-${stamp}.xlsx"`);
  await wb.xlsx.write(res);res.end();
 }catch(e){next(e)}});
 app.get('/admin/reconciliation',requireAdmin,async(req,res,next)=>{try{

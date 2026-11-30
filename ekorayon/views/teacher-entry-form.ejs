@@ -1,12 +1,46 @@
 <%- include('partials/header') %>
+<style>
+.recipient-panel{border:1px solid rgba(103,220,166,.18);border-radius:24px;padding:clamp(18px,3vw,30px);background:linear-gradient(145deg,rgba(13,48,39,.88),rgba(8,29,27,.94));box-shadow:0 18px 48px rgba(0,0,0,.18)}
+.recipient-panel legend{padding:0 10px;font-size:clamp(1.15rem,2vw,1.45rem);font-weight:800;letter-spacing:-.02em}
+.recipient-hint{margin:4px 0 20px;color:var(--muted,#a9c2b8);font-size:.94rem}
+.recipient-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.recipient-option{position:relative;display:flex;align-items:center;gap:15px;min-height:112px;padding:18px;border:1px solid rgba(166,205,187,.2);border-radius:18px;background:rgba(255,255,255,.035);cursor:pointer;transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease}
+.recipient-option:hover{transform:translateY(-2px);border-color:rgba(93,220,157,.55);background:rgba(74,180,126,.09)}
+.recipient-option.is-selected{border-color:#65e5a5;background:linear-gradient(135deg,rgba(44,173,111,.2),rgba(35,115,91,.12));box-shadow:0 0 0 2px rgba(101,229,165,.13),0 12px 28px rgba(0,0,0,.14)}
+.recipient-option input{position:absolute;width:1px;height:1px;opacity:0}
+.recipient-icon{display:grid;place-items:center;flex:0 0 54px;width:54px;height:54px;border-radius:16px;background:rgba(101,229,165,.12);font-size:27px}
+.recipient-copy{display:flex;flex:1;flex-direction:column;gap:5px;min-width:0}
+.recipient-copy strong{font-size:1.04rem;color:var(--text,#edf8f2)}
+.recipient-copy small{color:var(--muted,#a9c2b8);line-height:1.4}
+.recipient-check{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border:2px solid rgba(190,218,204,.42);border-radius:50%;color:transparent;font-size:14px;font-weight:900}
+.recipient-option.is-selected .recipient-check{border-color:#65e5a5;background:#65e5a5;color:#103629}
+.recipient-option:focus-within{outline:3px solid rgba(101,229,165,.35);outline-offset:3px}
+#student-recipient{margin-top:18px;padding:18px;border:1px solid rgba(101,229,165,.22);border-radius:16px;background:rgba(101,229,165,.055)}
+#student-recipient[hidden]{display:none}
+@media(max-width:620px){.recipient-options{grid-template-columns:1fr}.recipient-option{min-height:96px}}
+@media(prefers-reduced-motion:reduce){.recipient-option{transition:none}}
+</style>
 <section class="form-wrap wide">
  <h1>Новая запись о сборе</h1>
  <p class="muted">Укажите, кто сдал вторсырьё: весь класс или конкретный ученик.</p>
  <form method="post" action="/teacher/entries" class="panel form">
-  <fieldset class="stack-form">
+  <fieldset class="recipient-panel">
    <legend>Кто сдал вторсырьё?</legend>
-   <label class="choice-card"><input type="radio" name="recipient_type" value="class" checked> Весь класс — <strong><%= className %></strong></label>
-   <label class="choice-card"><input type="radio" name="recipient_type" value="student"> Один ученик</label>
+   <p class="recipient-hint">Выберите один вариант — от этого зависит, кому будет засчитан результат.</p>
+   <div class="recipient-options">
+    <label class="recipient-option is-selected">
+     <input type="radio" name="recipient_type" value="class" checked>
+     <span class="recipient-icon" aria-hidden="true">🏫</span>
+     <span class="recipient-copy"><strong>Весь класс</strong><small>Сдача от имени класса <%= className %></small></span>
+     <span class="recipient-check" aria-hidden="true">✓</span>
+    </label>
+    <label class="recipient-option">
+     <input type="radio" name="recipient_type" value="student">
+     <span class="recipient-icon" aria-hidden="true">🧑‍🎓</span>
+     <span class="recipient-copy"><strong>Один ученик</strong><small>Индивидуальный результат ученика</small></span>
+     <span class="recipient-check" aria-hidden="true">✓</span>
+    </label>
+   </div>
   </fieldset>
   <div id="student-recipient" hidden>
    <label for="student-id">Выберите ученика</label>
@@ -26,6 +60,6 @@
  </form>
 </section>
 <script>
-(()=>{const radios=document.querySelectorAll('input[name="recipient_type"]');const box=document.getElementById('student-recipient');const select=document.getElementById('student-id');function update(){const student=document.querySelector('input[name="recipient_type"]:checked')?.value==='student';box.hidden=!student;if(select){select.required=student;select.disabled=!student;}}radios.forEach(r=>r.addEventListener('change',update));update();})();
+(()=>{const options=document.querySelectorAll('.recipient-option');const radios=document.querySelectorAll('input[name="recipient_type"]');const box=document.getElementById('student-recipient');const select=document.getElementById('student-id');function update(){const isStudent=document.querySelector('input[name="recipient_type"]:checked')?.value==='student';options.forEach(option=>option.classList.toggle('is-selected',option.querySelector('input').checked));box.hidden=!isStudent;if(select){select.required=isStudent;select.disabled=!isStudent;}}radios.forEach(radio=>radio.addEventListener('change',update));update();})();
 </script>
 <%- include('partials/footer') %>

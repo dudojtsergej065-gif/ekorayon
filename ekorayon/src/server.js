@@ -1198,9 +1198,13 @@ app.get('/live',async(req,res,next)=>{try{
   ['materials',query(`SELECT m.name,COALESCE((SELECT SUM(e.quantity) FROM collection_entries e
     JOIN schools s ON s.id=e.school_id WHERE e.material_code=m.code AND e.status='approved' AND s.status='active'),0)::numeric(14,2) kg
    FROM materials m WHERE m.enabled=true ORDER BY kg DESC,m.name`)],
-  ['leaders',query(`SELECT s.id,s.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) kg
-   FROM schools s LEFT JOIN collection_entries e ON e.school_id=s.id AND e.status='approved'
-   WHERE s.status='active' GROUP BY s.id ORDER BY kg DESC,s.name LIMIT 5`)],
+  ['leaders',query(`SELECT c.id,c.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) kg
+   FROM classes c JOIN schools s ON s.id=c.school_id
+   JOIN collection_entries e ON e.class_id=c.id AND e.status='approved'
+   WHERE c.active=true AND s.status='active'
+    AND c.name ~ '^(5|6|7|8|9|10|11)([^0-9]|$)'
+   GROUP BY c.id,c.name HAVING COALESCE(SUM(e.quantity),0)>0
+   ORDER BY kg DESC,c.name LIMIT 5`)],
   ['recent',query(`SELECT s.name school,c.name class,m.name material,e.quantity,e.created_at
    FROM collection_entries e JOIN schools s ON s.id=e.school_id
    LEFT JOIN classes c ON c.id=e.class_id JOIN materials m ON m.code=e.material_code

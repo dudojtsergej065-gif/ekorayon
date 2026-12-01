@@ -69,23 +69,31 @@ async function audit(user, action, entity=null, entityId=null, details={}) { try
 async function notify({userId=null,schoolId=null,title,body}) { await query('INSERT INTO notifications(user_id,school_id,title,body) VALUES($1,$2,$3,$4)',[userId,schoolId,title,body]); }
 async function deleteCollectionEntry(entryId,schoolScope=null,classScope=null){
  const client=await pool.connect();
+ let schoolId=null;
  try{
   await client.query('BEGIN');
   const found=await client.query(`SELECT id,school_id FROM collection_entries WHERE id=$1 AND ($2::bigint IS NULL OR school_id=$2) AND ($3::bigint IS NULL OR class_id=$3) FOR UPDATE`,[entryId,schoolScope,classScope]);
   if(!found.rowCount){await client.query('ROLLBACK');return null;}
-  const schoolId=found.rows[0].school_id;
+  schoolId=found.rows[0].school_id;
+  // Связанные баллы удаляем явно; история и грамота удаляются каскадно по FK.
   await client.query('DELETE FROM point_ledger WHERE entry_id=$1',[entryId]);
-  await client.query('DELETE FROM collection_entries WHERE id=$1',[entryId]);
-  const metrics=await client.query(`SELECT
+  const removed=await client.query('DELETE FROM collection_entries WHERE id=$1 RETURNING id',[entryId]);
+  if(!removed.rowCount)throw new Error('Запись сбора не была удалена.');
+  await client.query('COMMIT');
+ }catch(error){
+  try{await client.query('ROLLBACK');}catch(rollbackError){console.error('Откат удаления сбора:',rollbackError.message);}
+  throw error;
+ }finally{client.release();}
+ // Пересчёт достижений не должен отменять уже выполненное удаление.
+ try{
+  const metrics=await query(`SELECT
    (SELECT COALESCE(SUM(quantity),0) FROM collection_entries WHERE school_id=$1 AND status='approved' AND material_code IN ('paper','plastic')) kg,
    (SELECT COALESCE(SUM(points),0) FROM point_ledger WHERE school_id=$1) points,
    ((SELECT COUNT(*) FROM mission_submissions WHERE school_id=$1 AND status='approved')+(SELECT COUNT(*) FROM expedition_submissions WHERE school_id=$1 AND status='approved')) missions`,[schoolId]);
   const m=metrics.rows[0];
-  await client.query(`DELETE FROM school_achievements sa USING eco_achievements a WHERE sa.achievement_id=a.id AND sa.school_id=$1 AND (a.threshold_kg>$2 OR a.threshold_points>$3 OR a.threshold_missions>$4)`,[schoolId,m.kg,m.points,m.missions]);
-  await client.query('COMMIT');
-  return {schoolId};
- }catch(error){await client.query('ROLLBACK');throw error;}
- finally{client.release();}
+  await query(`DELETE FROM school_achievements sa USING eco_achievements a WHERE sa.achievement_id=a.id AND sa.school_id=$1 AND (a.threshold_kg>$2 OR a.threshold_points>$3 OR a.threshold_missions>$4)`,[schoolId,m.kg,m.points,m.missions]);
+ }catch(error){console.error('Пересчёт достижений после удаления сбора:',error.message);}
+ return {schoolId};
 }
 async function awardEligibleAchievements(schoolId){
  const metrics=await query(`SELECT

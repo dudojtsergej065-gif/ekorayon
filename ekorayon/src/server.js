@@ -1265,7 +1265,7 @@ app.get('/live',async(req,res,next)=>{try{
  // Каждый блок загружается независимо: сбой необязательной статистики не закрывает всю панель.
  const defaults={
   totals:{total_kg:0,classes:0},
-  trend:[],materials:[],leaders:[],recent:[],expeditions:{active_count:0,teams:0}
+  trend:[],materials:[],leaders:[],recent:[]
  };
  const jobs=[
   ['totals',query(`SELECT
@@ -1290,9 +1290,6 @@ app.get('/live',async(req,res,next)=>{try{
    FROM collection_entries e JOIN schools s ON s.id=e.school_id
    LEFT JOIN classes c ON c.id=e.class_id JOIN materials m ON m.code=e.material_code
    WHERE e.status='approved' AND s.status='active' ORDER BY e.created_at DESC LIMIT 8`)],
-  ['expeditions',query(`SELECT
-   (SELECT COUNT(*)::int FROM eco_expeditions WHERE active=true AND starts_on<=CURRENT_DATE AND (ends_on IS NULL OR ends_on>=CURRENT_DATE)) active_count,
-   (SELECT COUNT(DISTINCT ep.school_id)::int FROM expedition_participants ep JOIN schools s ON s.id=ep.school_id WHERE s.status='active') teams`)]
  ];
  const results=await Promise.allSettled(jobs.map(x=>x[1]));
  const data={...defaults};
@@ -1300,7 +1297,6 @@ app.get('/live',async(req,res,next)=>{try{
   const key=jobs[i][0];
   if(result.status==='fulfilled'){
    if(key==='totals')data.totals=result.value.rows[0]||defaults.totals;
-   else if(key==='expeditions')data.expeditions=result.value.rows[0]||defaults.expeditions;
    else data[key]=result.value.rows;
   }else{
    console.error('LIVE: не удалось загрузить блок '+key+':',result.reason?.message||result.reason);

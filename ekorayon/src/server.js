@@ -1183,15 +1183,14 @@ app.post('/admin/clean-test-data',requireMainAdmin,async(req,res,next)=>{
 app.get('/live',async(req,res,next)=>{try{
  // Каждый блок загружается независимо: сбой необязательной статистики не закрывает всю панель.
  const defaults={
-  totals:{total_kg:0,schools:0,classes:0,students:0},
+  totals:{total_kg:0,classes:0},
   trend:[],materials:[],leaders:[],recent:[],expeditions:{active_count:0,teams:0}
  };
  const jobs=[
   ['totals',query(`SELECT
    (SELECT COALESCE(SUM(e.quantity),0)::numeric(14,2) FROM collection_entries e JOIN schools s ON s.id=e.school_id WHERE e.status='approved' AND s.status='active') total_kg,
-   (SELECT COUNT(*)::int FROM schools WHERE status='active') schools,
-   (SELECT COUNT(*)::int FROM classes c JOIN schools s ON s.id=c.school_id WHERE c.active=true AND s.status='active') classes,
-   (SELECT COALESCE(SUM(c.students),0)::int FROM classes c JOIN schools s ON s.id=c.school_id WHERE c.active=true AND s.status='active') students`)],
+   (SELECT COUNT(*)::int FROM classes c JOIN schools s ON s.id=c.school_id
+    WHERE c.active=true AND s.status='active' AND c.name ~ '^(5|6|7|8|9|10|11)([^0-9]|$)') classes`)],
   ['trend',query(`SELECT to_char(e.period_month,'YYYY-MM') month,COALESCE(SUM(e.quantity),0)::numeric(14,2) kg
    FROM collection_entries e JOIN schools s ON s.id=e.school_id
    WHERE e.status='approved' AND s.status='active' AND e.period_month>=date_trunc('month',CURRENT_DATE)-interval '5 months'

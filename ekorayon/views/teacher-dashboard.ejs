@@ -39,8 +39,8 @@
  <p class="muted">Важно: указывайте только ФИО. Не добавляйте телефоны, домашние адреса, даты рождения и другие личные сведения. Повторяющиеся ФИО не будут добавлены повторно.</p>
  <h3>Список класса · <%= students.length %></h3>
  <% if(students.length){ %>
- <div class="table-wrap"><table><thead><tr><th>№</th><th>ФИО ученика</th></tr></thead><tbody>
- <% students.forEach((student,index)=>{ %><tr><td><%= index+1 %></td><td><%= student.full_name %></td></tr><% }) %>
+ <div class="table-wrap"><table><thead><tr><th>№</th><th>ФИО ученика</th><th>Действие</th></tr></thead><tbody>
+ <% students.forEach((student,index)=>{ %><tr><td><%= index+1 %></td><td><%= student.full_name %></td><td><form method="post" action="/teacher/students/<%= student.id %>/delete" onsubmit="return confirm('Удалить ученика из списка класса? История сборов останется.');"><button class="btn tiny danger" type="submit">Удалить</button></form></td></tr><% }) %>
  </tbody></table></div>
  <% } else { %><div class="empty">Список пока пуст. Добавьте первого ученика или загрузите заполненный шаблон Excel.</div><% } %>
 </section>

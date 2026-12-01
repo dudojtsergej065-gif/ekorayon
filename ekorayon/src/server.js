@@ -166,6 +166,8 @@ app.get('/language/:lang',(req,res)=>{ if(['ru','by'].includes(req.params.lang))
 app.use((req,res,next)=>{
  if(req.method!=='GET')return next();
  const legacy={
+  '/admin/missions':'/admin','/admin/expeditions':'/admin','/admin/eco-services':'/admin',
+  '/admin/eco-points':'/admin','/admin/eco-events':'/admin',
   '/mission-earth':'/live','/eco-world':'/live','/pulse':'/live','/impact':'/live',
   '/world':'/live','/battles':'/ratings','/seasons':'/ratings','/hall-of-fame':'/ratings',
   '/achievements':'/ratings','/expeditions':'/live','/missions':'/live',
@@ -174,6 +176,10 @@ app.use((req,res,next)=>{
  };
  if(legacy[req.path])return res.redirect(301,legacy[req.path]);
  if(/^\/schools\/\d+$/.test(req.path))return res.redirect(301,'/class-passports');
+ if(req.method!=='GET'&&(
+  /^\/(missions|expeditions)\//.test(req.path)||
+  /^\/admin\/(missions|expeditions|eco-services|eco-points|eco-events)(\/|$)/.test(req.path)
+ ))return res.sendStatus(404);
  next();
 });
 
@@ -1260,7 +1266,7 @@ app.post('/admin/clean-test-data',requireMainAdmin,async(req,res,next)=>{
  }finally{if(client)client.release()}
 });
 
-/* ЭкоШкола Ошмяны LIVE — открытая панель подтверждённых результатов района. */
+/* ЭкоШкола Ошмяны Лайв — открытая панель подтверждённых результатов школы. */
 app.get('/live',async(req,res,next)=>{try{
  // Каждый блок загружается независимо: сбой необязательной статистики не закрывает всю панель.
  const defaults={
@@ -1317,7 +1323,7 @@ app.get('/class-passports',async(req,res,next)=>{try{
 }catch(e){next(e)}});
 app.get('/class-passports/:id',async(req,res,next)=>{try{
  const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)return res.sendStatus(404);
- const [base,materials,expeditions]=await Promise.all([
+ const [base,materials]=await Promise.all([
   query(`SELECT c.id,c.name class_name,c.students,s.id school_id,s.name school_name,
    COUNT(DISTINCT st.id)::int roster_count,
    COALESCE((SELECT SUM(e.quantity) FROM collection_entries e WHERE e.class_id=c.id AND e.status='approved'),0)::numeric(14,2) approved_kg,
@@ -1328,13 +1334,10 @@ app.get('/class-passports/:id',async(req,res,next)=>{try{
    GROUP BY c.id,s.id`,[id]),
   query(`SELECT m.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) kg
    FROM materials m LEFT JOIN collection_entries e ON e.material_code=m.code AND e.class_id=$1 AND e.status='approved' WHERE m.enabled=true
-   GROUP BY m.code,m.name ORDER BY kg DESC,m.name`,[id]),
-  query(`SELECT COUNT(*)::int count FROM expedition_submissions es
-   JOIN classes c ON c.school_id=es.school_id
-   WHERE c.id=$1 AND es.status='approved'`,[id])
+   GROUP BY m.code,m.name ORDER BY kg DESC,m.name`,[id])
  ]);
  if(!base.rowCount)return res.status(404).render('error',{title:'Класс не найден',message:'Экопаспорт класса недоступен.'});
- res.render('class-passport',{title:'Экопаспорт '+base.rows[0].class_name,info:base.rows[0],materials:materials.rows,expeditionCount:expeditions.rows[0].count});
+ res.render('class-passport',{title:'Экопаспорт '+base.rows[0].class_name,info:base.rows[0],materials:materials.rows});
 }catch(e){next(e)}});
 /* Экологические экспедиции района. */
 app.get('/expeditions',async(req,res,next)=>{try{

@@ -684,6 +684,23 @@ app.post('/teacher/students',requireTeacher,async(req,res,next)=>{let client;try
  await notify({schoolId:u.school_id,title:'Список учеников обновлён',body:'Учитель добавил ученика в свой класс. Численность школы пересчитана.'});
  redirectMsg(res,'/teacher-panel','Ученик добавлен. Численность класса и школы обновлена.');
  }catch(e){if(client)try{await client.query('ROLLBACK')}catch{};next(e)}finally{if(client)client.release();}});
+
+app.post('/teacher/students/:id/delete',requireTeacher,async(req,res,next)=>{let client;try{
+ const u=req.session.user,id=Number(req.params.id);
+ if(!Number.isSafeInteger(id)||id<1)return redirectMsg(res,'/teacher-panel','Ученик не найден.');
+ client=await pool.connect();await client.query('BEGIN');
+ const cls=await client.query('SELECT students FROM classes WHERE id=$1 AND school_id=$2 AND active=true FOR UPDATE',[u.class_id,u.school_id]);
+ if(!cls.rowCount){await client.query('ROLLBACK');return res.sendStatus(403);}
+ const student=await client.query('DELETE FROM students WHERE id=$1 AND class_id=$2 AND school_id=$3 RETURNING full_name',[id,u.class_id,u.school_id]);
+ if(!student.rowCount){await client.query('ROLLBACK');return redirectMsg(res,'/teacher-panel','Ученик не найден в вашем классе.');}
+ const counts=await client.query('UPDATE classes SET students=(SELECT COUNT(*)::int FROM students WHERE class_id=$1) WHERE id=$1 RETURNING students',[u.class_id]);
+ await client.query('UPDATE schools SET students=(SELECT COALESCE(SUM(students),0)::int FROM classes WHERE school_id=$1 AND active=true) WHERE id=$1',[u.school_id]);
+ await client.query('INSERT INTO student_history(school_id,class_id,old_count,new_count,changed_by) VALUES($1,$2,$3,$4,$5)',[u.school_id,u.class_id,Number(cls.rows[0].students)||0,counts.rows[0].students,u.id]);
+ await client.query('COMMIT');
+ await audit(u,'delete_student','students',id,{class_id:u.class_id});
+ await notify({schoolId:u.school_id,title:'Список учеников обновлён',body:'Учитель удалил ученика из списка своего класса. Численность класса и школы пересчитана.'});
+ return redirectMsg(res,'/teacher-panel','Ученик удалён из списка. Численность класса и школы обновлена; история сборов сохранена.');
+ }catch(e){if(client)try{await client.query('ROLLBACK')}catch{};next(e)}finally{if(client)client.release();}});
 app.post('/teacher/students/import',requireTeacher,(req,res,next)=>{rosterUpload.single('roster')(req,res,err=>{
  if(err)return redirectMsg(res,'/teacher-panel',err.code==='LIMIT_FILE_SIZE'?'Файл больше 3 МБ.':'Не удалось прочитать файл Excel.');
  next();

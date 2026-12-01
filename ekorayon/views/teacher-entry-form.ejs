@@ -51,7 +51,7 @@
    <% if(!students.length){ %><p class="muted">Сначала добавьте учеников в разделе «Ученики моего класса».</p><% } %>
   </div>
   <label>Вид вторсырья
-   <select name="material_code" required><% materials.forEach(m=>{ %><option value="<%= m.code %>"><%= m.name %></option><% }) %></select>
+   <select name="material_code" required><% materials.forEach(m=>{ %><option value="<%= m.code %>" <%= selectedMaterialCode===m.code ? 'selected' : '' %>><%= m.name %></option><% }) %></select>
   </label>
   <label>Количество, кг<input type="number" name="quantity" min="0.01" step="0.01" required></label>
   <label>Месяц сбора<input type="date" name="period_month" required></label>

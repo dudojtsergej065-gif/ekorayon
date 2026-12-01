@@ -620,8 +620,8 @@ app.get('/deputy-panel',requireDeputy,async(req,res,next)=>{try{
  res.render('deputy-dashboard',{title:'Кабинет завуча',school:school.rows[0],requests:requests.rows,teachers:teachers.rows,classes:classes.rows,classCount:classes.rowCount,materials:materials.rows,entries:pendingEntries.rows});
  }catch(e){next(e)}});
 app.post('/deputy/classes',requireDeputy,async(req,res,next)=>{try{
- const name=String(req.body.name||'').trim().replace(/\\s+/g,' ');
- if(!/^(5|6|7|8|9|10|11)\\s*[А-ЯЁA-Z]?(?:\\s*класс)?$/i.test(name))return redirectMsg(res,'/deputy-panel','Введите класс с 5-го по 11-й, например 5А или 10Б.');
+ const name=String(req.body.name||'').trim().replace(/\s+/g,' ');
+ if(!/^(5|6|7|8|9|10|11)\s*[А-ЯЁA-Z]?(?:\s*класс)?$/i.test(name))return redirectMsg(res,'/deputy-panel','Введите класс с 5-го по 11-й, например 5А или 10Б.');
  const result=await query('INSERT INTO classes(school_id,name) VALUES($1,$2) ON CONFLICT(school_id,name) DO NOTHING RETURNING id',[req.session.user.school_id,name]);
  if(!result.rowCount)return redirectMsg(res,'/deputy-panel','Такой класс уже добавлен.');
  await audit(req.session.user,'create_class','classes',result.rows[0].id,{name});

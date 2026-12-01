@@ -254,6 +254,7 @@ app.get('/eco-world',async(req,res,next)=>{try{
  }catch(e){next(e)}});
 app.get('/schools',(req,res)=>res.redirect('/class-passports'));
 app.get('/schools/:id',async(req,res,next)=>{try{const s=await query('SELECT * FROM schools WHERE id=$1 AND status=\'active\'',[req.params.id]);if(!s.rowCount)return res.status(404).render('error',{title:'Не найдено',message:'Школа не найдена.'});const [stats,classes,news]=await Promise.all([query(`SELECT m.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) total FROM materials m LEFT JOIN collection_entries e ON e.material_code=m.code AND e.school_id=$1 AND e.status='approved' WHERE m.enabled=true GROUP BY m.code,m.name ORDER BY m.name`,[req.params.id]),query('SELECT * FROM classes WHERE school_id=$1 AND active=true ORDER BY name',[req.params.id]),query('SELECT * FROM news WHERE school_id=$1 AND status=\'published\' ORDER BY created_at DESC LIMIT 10',[req.params.id])]);res.render('school-detail',{title:s.rows[0].name,school:s.rows[0],stats:stats.rows,classes:classes.rows,news:news.rows});}catch(e){next(e)}});
+app.get('/prizes',async(req,res,next)=>{try{const r=await query('SELECT id,title,description,points_cost FROM eco_rewards WHERE active=true ORDER BY points_cost,title');res.render('prizes',{title:'Призы',rewards:r.rows});}catch(e){next(e)}});
 app.get('/ratings',async(req,res,next)=>{try{
  const [classes,materials,monthly,yearly]=await Promise.all([
   query(`SELECT c.id,c.name class_name,
@@ -1111,6 +1112,30 @@ app.get('/admin/rewards',requireAdmin,async(req,res,next)=>{try{
   query('SELECT * FROM eco_rewards ORDER BY points_cost,title')
  ]);
  res.render('admin-rewards',{title:'Награды и заявки',requests:requests.rows,rewards:rewards.rows});
+}catch(e){next(e)}});
+
+app.post('/admin/rewards',requireMainAdmin,async(req,res,next)=>{try{
+ const title=String(req.body.title||'').trim(),description=String(req.body.description||'').trim(),points=Number(req.body.points_cost);
+ if(title.length<2||title.length>120||description.length<5||description.length>600||!Number.isInteger(points)||points<1||points>1000000)return redirectMsg(res,'/admin/rewards','Проверьте название, описание и стоимость (от 1 до 1 000 000 баллов).');
+ const code='gift-'+Date.now();
+ await query('INSERT INTO eco_rewards(code,title,description,points_cost,active) VALUES($1,$2,$3,$4,true)',[code,title,description,points]);
+ await audit(req.session.user,'create_reward','eco_rewards',null,{title,points_cost:points});
+ res.redirect('/admin/rewards?message='+encodeURIComponent('Приз добавлен в каталог.'));
+}catch(e){next(e)}});
+app.post('/admin/rewards/:id/edit',requireMainAdmin,async(req,res,next)=>{try{
+ const title=String(req.body.title||'').trim(),description=String(req.body.description||'').trim(),points=Number(req.body.points_cost);
+ if(title.length<2||title.length>120||description.length<5||description.length>600||!Number.isInteger(points)||points<1||points>1000000)return redirectMsg(res,'/admin/rewards','Проверьте название, описание и стоимость (от 1 до 1 000 000 баллов).');
+ const r=await query('UPDATE eco_rewards SET title=$1,description=$2,points_cost=$3 WHERE id=$4 RETURNING id',[title,description,points,req.params.id]);
+ if(!r.rowCount)return redirectMsg(res,'/admin/rewards','Приз не найден.');
+ await audit(req.session.user,'edit_reward','eco_rewards',req.params.id,{title,points_cost:points});
+ res.redirect('/admin/rewards?message='+encodeURIComponent('Данные приза обновлены.'));
+}catch(e){next(e)}});
+app.post('/admin/rewards/:id/status',requireMainAdmin,async(req,res,next)=>{try{
+ const active=req.body.active==='true';
+ const r=await query('UPDATE eco_rewards SET active=$1 WHERE id=$2 RETURNING id',[active,req.params.id]);
+ if(!r.rowCount)return redirectMsg(res,'/admin/rewards','Приз не найден.');
+ await audit(req.session.user,'change_reward_visibility','eco_rewards',req.params.id,{active});
+ res.redirect('/admin/rewards?message='+encodeURIComponent(active?'Приз опубликован.':'Приз скрыт из каталога.'));
 }catch(e){next(e)}});
 app.post('/admin/rewards/:id/review',requireAdmin,async(req,res,next)=>{let client;try{
  const status=String(req.body.status||'');if(!['approved','rejected'].includes(status))return redirectMsg(res,'/admin/rewards','Недопустимое решение.');

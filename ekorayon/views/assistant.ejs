@@ -3,20 +3,20 @@
   <div class="assistant-hero">
     <div class="assistant-avatar">🌿</div>
     <div>
-      <div class="eyebrow">ТВОЙ ЭКОЛОГИЧЕСКИЙ НАПАРНИК</div>
+      <div class="eyebrow">ЭКОПОМOЩНИК ШКОЛЫ</div>
       <h1><%= lang==='by'?'Прывітанне! Я ЭКАБОТ':'Привет! Я ЭКОБОТ' %></h1>
-      <p><%= lang==='by'?'Задавай пытанні пра экалогію, сартаванне, заданні і працу платформы.':'Задавай вопросы об экологии, сортировке, заданиях и работе платформы.' %></p>
+      <p><%= lang==='by'?'Задавай пытанні пра экалогію, сартаванне, школьныя ініцыятывы і працу платформы.':'Задавай вопросы об экологии, сортировке, школьных инициативах и работе платформы.' %></p>
       <div class="assistant-status"><i></i><%= lang==='by'?'БЯСПЛАТНЫ ДАПАМОЖНІК':'БЕСПЛАТНЫЙ ПОМОЩНИК' %></div>
     </div>
   </div>
   <div class="assistant-unavailable"><b>ЭКОБОТ работает бесплатно!</b> Он использует встроенную базу знаний — ключ доступа и платная подписка не нужны. Ответы можно расширять и улучшать.</div>
   <div class="assistant-chat">
     <div class="assistant-messages" id="assistantMessages" aria-live="polite">
-      <div class="assistant-message bot"><%= lang==='by'?'Прывітанне! Я ЭКАБОТ 🌱 Чым магу дапамагчы?':'Привет! Я ЭКОБОТ 🌱 Чем могу помочь? Спроси меня о природе, переработке или экологических проектах!' %></div>
+      <div class="assistant-message bot"><%= lang==='by'?'Прывітанне! Я ЭКАБОТ 🌱 Чым магу дапамагчы?':'Привет! Я ЭКОБОТ 🌱 Чем могу помочь? Спроси меня о природе, переработке, школьных инициативах или возможностях ЭкоШколы Ошмяны!' %></div>
     </div>
     <div class="assistant-suggestions" id="assistantSuggestions">
-      <button type="button" data-question="Как правильно сортировать отходы в школе?">♻️ Как сортировать отходы?</button>
-      <button type="button" data-question="Предложи идеи экологической акции для школы.">🌳 Идеи для акции</button>
+      <button type="button" data-question="Как правильно сортировать бумагу и пластик?">♻️ Как сортировать отходы?</button>
+      <button type="button" data-question="Предложи полезную экологическую инициативу для нашей школы.">🌳 Идеи для акции</button>
       <button type="button" data-question="Как организовать сбор макулатуры?">📚 Сбор макулатуры</button>
       <button type="button" data-question="Расскажи интересный экологический факт.">✨ Экофакт</button>
     </div>
@@ -24,7 +24,7 @@
       <textarea id="assistantInput" maxlength="2500" rows="2" placeholder="<%= lang==='by'?'Напішы сваё пытанне...':'Напиши свой вопрос...' %>" aria-label="Ваш вопрос" required ></textarea>
       <button id="assistantSend" type="submit"><%= lang==='by'?'Адправіць':'Отправить' %> ➤</button>
     </form>
-    <div class="assistant-note">ЭКОБОТ может ошибаться. Не отправляй ему пароли и личные данные.</div>
+    <div class="assistant-note">Экопомощник может ошибаться. Не отправляй ему пароли и личные данные.</div>
   </div>
 </section>
 <script>

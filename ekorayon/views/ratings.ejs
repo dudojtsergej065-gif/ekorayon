@@ -1,89 +1,63 @@
 <%- include('partials/header') %>
 
 <section class="page-head ratings-head">
-  <span class="eyebrow">ЭКО-ЛИДЕРЫ РАЙОНА</span>
-  <h1><%= t('Рейтинг','Рэйтынг') %> <em>ЭкоШколы Ошмяны</em></h1>
-  <p>Сравниваем реальные результаты школ и классов по собранному вторсырью. В рейтинг входят записи, ожидающие проверки, и подтверждённые записи.</p>
-  <div class="ratings-head-note"><span class="ratings-pulse"></span> Главный рейтинг — по фактической массе, без баллов</div>
+  <span class="eyebrow">🏆 ЭКО-ЛИДЕРЫ ШКОЛЫ</span>
+  <h1>Рейтинг <em>классов ЭкоШколы Ошмяны</em></h1>
+  <p>Соревнование классов 5–11 по двум самостоятельным показателям: сколько вторсырья собрано и сколько баллов заработано.</p>
+  <div class="ratings-head-note"><span class="ratings-pulse"></span> Два независимых рейтинга · килограммы и баллы</div>
 </section>
 
 <section class="section ratings-main-section">
   <div class="ratings-section-title">
-    <div><span class="eyebrow">КТО ВПЕРЕДИ?</span><h2><%= t('Лидеры ЭкоШколы Ошмяны','Лідары ЭкаШколы Ашмяны') %></h2></div>
-    <span class="ratings-unit">Общий сбор · кг</span>
+    <div><span class="eyebrow">♻️ ГЛАВНЫЙ РЕЗУЛЬТАТ</span><h2>Лидеры по собранному вторсырью</h2></div>
+    <span class="ratings-unit">Подтверждённый сбор · кг</span>
   </div>
-
-  <% if (schools.length) { %>
+  <% const byKg=[...classes].sort((a,b)=>Number(b.total)-Number(a.total)); %>
+  <% if (byKg.length && byKg.some(c=>Number(c.total)>0)) { %>
     <div class="ratings-podium">
-      <% schools.slice(0,3).forEach((s,i)=>{ %>
-        <a class="ratings-podium-card place-<%= i+1 %>" href="/schools/<%= s.id %>">
+      <% byKg.filter(c=>Number(c.total)>0).slice(0,3).forEach((c,i)=>{ %>
+        <a class="ratings-podium-card place-<%= i+1 %>" href="/class-passports/<%= c.id %>">
           <span class="podium-medal"><%= i===0 ? '🏆' : (i===1 ? '🥈' : '🥉') %></span>
           <span class="podium-place"><%= i+1 %> МЕСТО</span>
-          <strong class="podium-school"><%= s.name %></strong>
-          <span class="podium-total"><%= Number(s.total).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> <small>кг</small></span>
-          <span class="podium-caption">Вклад в чистое будущее</span>
+          <strong class="podium-school"><%= c.class_name %></strong>
+          <span class="podium-total"><%= Number(c.total).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> <small>кг</small></span>
+          <span class="podium-caption">Вклад класса в чистое будущее</span>
         </a>
       <% }) %>
     </div>
-
-    <div class="table-wrap ratings-table-wrap">
-      <table class="ratings-table">
-        <thead><tr><th>Место</th><th>Школа</th><th>Собрано вторсырья</th><th></th></tr></thead>
-        <tbody>
-          <% schools.forEach((s,i)=>{ %>
-            <tr>
-              <td><span class="rank-badge ratings-rank"><%= i+1 %></span></td>
-              <td><a class="ratings-school-link" href="/schools/<%= s.id %>"><%= s.name %></a></td>
-              <td><strong class="ratings-kg"><%= Number(s.total).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> кг</strong></td>
-              <td><a class="ratings-open-link" href="/schools/<%= s.id %>">Открыть школу ↗</a></td>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    </div>
-  <% } else { %>
-    <div class="empty ratings-empty">Пока нет результатов. Как только школы внесут данные, здесь появятся первые лидеры!</div>
-  <% } %>
+    <div class="table-wrap ratings-table-wrap"><table class="ratings-table">
+      <thead><tr><th>Место</th><th>Класс</th><th>Собрано</th><th>Баллы</th><th></th></tr></thead>
+      <tbody><% byKg.forEach((c,i)=>{ %><tr>
+        <td><span class="rank-badge ratings-rank"><%= i+1 %></span></td>
+        <td><a class="ratings-school-link" href="/class-passports/<%= c.id %>"><%= c.class_name %></a></td>
+        <td><strong class="ratings-kg"><%= Number(c.total).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> кг</strong></td>
+        <td><strong><%= Number(c.points).toLocaleString('ru-RU',{maximumFractionDigits:2}) %></strong></td>
+        <td><a class="ratings-open-link" href="/class-passports/<%= c.id %>">Профиль класса ↗</a></td>
+      </tr><% }) %></tbody>
+    </table></div>
+  <% } else { %><div class="empty ratings-empty">Первые лидеры появятся после подтверждения сдач классов.</div><% } %>
 </section>
 
 <section class="section ratings-panel" style="margin:22px 0;border-color:#8b7b36;background:linear-gradient(145deg,#282719,#172522)">
-  <div class="ratings-section-title">
-    <div><span class="eyebrow">НАГРАДЫ И ДОСТИЖЕНИЯ</span><h2><%= t('Мотивационный рейтинг','Матывацыйны рэйтынг') %></h2></div>
-    <span class="ratings-icon">⭐</span>
-  </div>
-  <p style="color:#d8e8d9;line-height:1.7;margin:0 0 10px">Это отдельный рейтинг по баллам: за сдачу разных видов вторсырья и участие в экологических мероприятиях. Баллы не прибавляются к килограммам и не влияют на основной рейтинг.</p>
-  <% if (pointSchools.length) { %><div class="table-wrap ratings-table-wrap"><table class="ratings-table"><thead><tr><th>Место</th><th>Школа</th><th>Баллы</th></tr></thead><tbody><% pointSchools.forEach((s,i)=>{ %><tr><td><span class="rank-badge ratings-rank"><%= i+1 %></span></td><td><a class="ratings-school-link" href="/schools/<%= s.id %>"><%= s.name %></a></td><td><strong class="ratings-kg"><%= Number(s.points).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> баллов</strong></td></tr><% }) %></tbody></table></div><% } else { %><div class="empty" style="background:#172522;color:#c8d8c8;border-color:#746b35">Баллы появятся после подтверждения новых сдач или начислений за мероприятия.</div><% } %>
+  <div class="ratings-section-title"><div><span class="eyebrow">⭐ ОТДЕЛЬНЫЙ ЗАЧЁТ</span><h2>Рейтинг классов по баллам</h2></div><span class="ratings-icon">🏅</span></div>
+  <p style="color:#d8e8d9;line-height:1.7;margin:0 0 10px">Баллы показывают мотивационный результат класса. Они не складываются с килограммами: каждый показатель оценивается отдельно.</p>
+  <% const byPoints=[...classes].sort((a,b)=>Number(b.points)-Number(a.points)); %>
+  <% if(byPoints.some(c=>Number(c.points)>0)){ %><div class="table-wrap ratings-table-wrap"><table class="ratings-table"><thead><tr><th>Место</th><th>Класс</th><th>Баллы</th></tr></thead><tbody><% byPoints.filter(c=>Number(c.points)>0).forEach((c,i)=>{ %><tr><td><span class="rank-badge ratings-rank"><%= i+1 %></span></td><td><a class="ratings-school-link" href="/class-passports/<%= c.id %>"><%= c.class_name %></a></td><td><strong class="ratings-kg"><%= Number(c.points).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> баллов</strong></td></tr><% }) %></tbody></table></div><% }else{ %><div class="empty" style="background:#172522;color:#c8d8c8;border-color:#746b35">Баллы появятся после начисления за подтверждённые сдачи классов.</div><% } %>
 </section>
 
 <div class="detail-grid ratings-detail-grid">
   <section class="section ratings-panel">
-    <div class="ratings-section-title"><div><span class="eyebrow">КОМАНДНЫЙ РЕЗУЛЬТАТ</span><h2><%= t('Рейтинг классов','Рэйтынг класаў') %></h2></div><span class="ratings-icon">🎓</span></div>
-    <% if (classes.length) { %>
-      <div class="table-wrap"><table class="ratings-table"><thead><tr><th>Класс</th><th>Школа</th><th>Сбор</th></tr></thead><tbody>
-        <% classes.forEach((c,i)=>{ %><tr><td><span class="rank-badge"><%= i+1 %></span> <strong><%= c.class_name %></strong></td><td><%= c.school_name %></td><td><strong class="ratings-kg"><%= Number(c.total).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> кг</strong></td></tr><% }) %>
-      </tbody></table></div>
-    <% } else { %><div class="empty">Результаты классов появятся после внесения данных.</div><% } %>
+    <div class="ratings-section-title"><div><span class="eyebrow">📅 ТЕКУЩИЙ МЕСЯЦ</span><h2>Лидеры месяца</h2></div><span class="ratings-icon">⚡</span></div>
+    <% if(monthly.some(c=>Number(c.total)>0||Number(c.points)>0)){ %><div class="table-wrap"><table class="ratings-table"><thead><tr><th>Класс</th><th>Килограммы</th><th>Баллы</th></tr></thead><tbody><% monthly.filter(c=>Number(c.total)>0||Number(c.points)>0).forEach(c=>{ %><tr><td><a class="ratings-school-link" href="/class-passports/<%= c.id %>"><%= c.class_name %></a></td><td><strong><%= Number(c.total).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> кг</strong></td><td><strong><%= Number(c.points).toLocaleString('ru-RU',{maximumFractionDigits:2}) %></strong></td></tr><% }) %></tbody></table></div><% }else{ %><div class="empty">В этом месяце подтверждённых результатов пока нет.</div><% } %>
   </section>
-
   <section class="section ratings-panel">
-    <div class="ratings-section-title"><div><span class="eyebrow">ЧТО СДАЮТ ЧАЩЕ?</span><h2><%= t('Виды вторсырья','Віды другаснай сыравіны') %></h2></div><span class="ratings-icon">♻️</span></div>
-    <div class="ratings-material-list">
-      <% materials.forEach((m,i)=>{ %>
-        <div class="ratings-material-item"><span class="ratings-material-number"><%= i+1 %></span><span class="ratings-material-name"><%= m.name %></span><strong><%= Number(m.total).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> кг</strong></div>
-      <% }) %>
-    </div>
+    <div class="ratings-section-title"><div><span class="eyebrow">🏆 С НАЧАЛА ГОДА</span><h2>Годовой рейтинг классов</h2></div><span class="ratings-icon">🌟</span></div>
+    <% if(yearly.some(c=>Number(c.total)>0||Number(c.points)>0)){ %><div class="table-wrap"><table class="ratings-table"><thead><tr><th>Класс</th><th>Килограммы</th><th>Баллы</th></tr></thead><tbody><% yearly.filter(c=>Number(c.total)>0||Number(c.points)>0).forEach(c=>{ %><tr><td><a class="ratings-school-link" href="/class-passports/<%= c.id %>"><%= c.class_name %></a></td><td><strong><%= Number(c.total).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> кг</strong></td><td><strong><%= Number(c.points).toLocaleString('ru-RU',{maximumFractionDigits:2}) %></strong></td></tr><% }) %></tbody></table></div><% }else{ %><div class="empty">Годовые результаты появятся после подтверждения сдач.</div><% } %>
   </section>
 </div>
 
-<div class="detail-grid ratings-period-grid">
-  <section class="section ratings-period-card">
-    <span class="eyebrow">АКТИВНОСТЬ СЕЙЧАС</span><h2><%= t('Рейтинг месяца','Рэйтынг месяца') %></h2>
-    <% if (monthly.length) { %><div class="ratings-period-list"><% monthly.forEach((s,i)=>{ %><div class="ratings-period-row"><span class="rank-badge"><%= i+1 %></span><span><%= s.name %></span><strong><%= Number(s.total).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> кг</strong></div><% }) %></div><% } else { %><div class="empty">За этот месяц записей пока нет.</div><% } %>
-  </section>
-  <section class="section ratings-period-card">
-    <span class="eyebrow">БОЛЬШОЙ ВКЛАД</span><h2><%= t('Рейтинг года','Рэйтынг года') %></h2>
-    <% if (yearly.length) { %><div class="ratings-period-list"><% yearly.forEach((s,i)=>{ %><div class="ratings-period-row"><span class="rank-badge"><%= i+1 %></span><span><%= s.name %></span><strong><%= Number(s.total).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> кг</strong></div><% }) %></div><% } else { %><div class="empty">За этот год записей пока нет.</div><% } %>
-  </section>
-</div>
-
+<section class="section ratings-panel">
+  <div class="ratings-section-title"><div><span class="eyebrow">♻️ СТРУКТУРА СБОРА</span><h2>Какие материалы собирает школа</h2></div><span class="ratings-icon">🌱</span></div>
+  <div class="ratings-material-list"><% materials.forEach((m,i)=>{ %><div class="ratings-material-item"><span class="ratings-material-number"><%= i+1 %></span><span class="ratings-material-name"><%= m.name %></span><strong><%= Number(m.total).toLocaleString('ru-RU',{maximumFractionDigits:2}) %> кг</strong></div><% }) %></div>
+</section>
 <%- include('partials/footer') %>

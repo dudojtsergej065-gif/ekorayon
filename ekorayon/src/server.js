@@ -609,14 +609,36 @@ app.get('/deputy/materials/:code/qr.png',requireDeputy,async(req,res,next)=>{try
  
 app.get('/deputy-panel',requireDeputy,async(req,res,next)=>{try{
  const sid=req.session.user.school_id;
- const [school,requests,teachers,classes]=await Promise.all([
+ const [school,requests,teachers,classes,materials]=await Promise.all([
  query('SELECT * FROM schools WHERE id=$1',[sid]),
  query("SELECT * FROM teacher_registration_requests WHERE school_id=$1 AND status='pending' ORDER BY created_at",[sid]),
  query("SELECT u.id,u.name,u.email,c.name class_name,u.active FROM users u LEFT JOIN classes c ON c.id=u.class_id WHERE u.school_id=$1 AND u.role='teacher' ORDER BY c.name",[sid]),
- query("SELECT COUNT(*)::int count FROM classes WHERE school_id=$1 AND active=true",[sid])
+ query("SELECT id,name,students FROM classes WHERE school_id=$1 AND active=true ORDER BY name",[sid]),
+ query("SELECT code,name FROM materials WHERE enabled=true ORDER BY name")
  ]);
  const pendingEntries=await query(`SELECT e.id,e.quantity,e.created_at,e.certificate_type,e.student_name,m.name material_name,c.name class_name FROM collection_entries e JOIN materials m ON m.code=e.material_code LEFT JOIN classes c ON c.id=e.class_id WHERE e.school_id=$1 AND e.status='pending' ORDER BY e.created_at DESC LIMIT 50`,[sid]);
- res.render('deputy-dashboard',{title:'Кабинет завуча',school:school.rows[0],requests:requests.rows,teachers:teachers.rows,classCount:classes.rows[0].count,entries:pendingEntries.rows});
+ res.render('deputy-dashboard',{title:'Кабинет завуча',school:school.rows[0],requests:requests.rows,teachers:teachers.rows,classes:classes.rows,classCount:classes.rowCount,materials:materials.rows,entries:pendingEntries.rows});
+ }catch(e){next(e)}});
+app.post('/deputy/classes',requireDeputy,async(req,res,next)=>{try{
+ const name=String(req.body.name||'').trim().replace(/\\s+/g,' ');
+ if(!/^(5|6|7|8|9|10|11)\\s*[А-ЯЁA-Z]?(?:\\s*класс)?$/i.test(name))return redirectMsg(res,'/deputy-panel','Введите класс с 5-го по 11-й, например 5А или 10Б.');
+ const result=await query('INSERT INTO classes(school_id,name) VALUES($1,$2) ON CONFLICT(school_id,name) DO NOTHING RETURNING id',[req.session.user.school_id,name]);
+ if(!result.rowCount)return redirectMsg(res,'/deputy-panel','Такой класс уже добавлен.');
+ await audit(req.session.user,'create_class','classes',result.rows[0].id,{name});
+ redirectMsg(res,'/deputy-panel','Класс '+name+' добавлен. Список учеников можно заполнить позже.');
+ }catch(e){next(e)}});
+app.post('/deputy/entries',requireDeputy,async(req,res,next)=>{try{
+ const sid=req.session.user.school_id,classId=Number(req.body.class_id),quantity=Number(req.body.quantity),material=String(req.body.material_code||'');
+ const cls=await query('SELECT id,name FROM classes WHERE id=$1 AND school_id=$2 AND active=true',[classId,sid]);
+ if(!cls.rowCount)return redirectMsg(res,'/deputy-panel','Выберите действующий класс вашей школы.');
+ if(!Number.isFinite(quantity)||quantity<=0)return redirectMsg(res,'/deputy-panel','Укажите количество больше нуля.');
+ const mat=await query('SELECT code FROM materials WHERE code=$1 AND enabled=true',[material]);
+ if(!mat.rowCount)return redirectMsg(res,'/deputy-panel','Выберите бумагу или пластик.');
+ const ins=await query("INSERT INTO collection_entries(school_id,class_id,material_code,quantity,period_month,note,created_by,certificate_type,student_name) VALUES($1,$2,$3,$4,$5,$6,$7,'class',NULL) RETURNING id",[sid,classId,material,quantity,monthStart(req.body.period_month),String(req.body.note||'').slice(0,500)||'Запись внесена завучем',req.session.user.id]);
+ await query("INSERT INTO entry_history(entry_id,action,details,actor_id) VALUES($1,'created',$2,$3)",[ins.rows[0].id,JSON.stringify({quantity,material_code:material,class_name:cls.rows[0].name,recipient_type:'class',created_by:'deputy'}),req.session.user.id]);
+ await notify({schoolId:sid,title:'Новая запись о сборе',body:'Завуч зарегистрировал сбор от имени класса '+cls.rows[0].name+'. Запись ожидает подтверждения.'});
+ await audit(req.session.user,'deputy_create_entry','collection_entries',ins.rows[0].id,{class_id:classId,material_code:material,quantity});
+ redirectMsg(res,'/deputy-panel','Сбор класса '+cls.rows[0].name+' записан и отправлен на подтверждение.');
  }catch(e){next(e)}});
 app.post('/deputy/teacher-requests/:id',requireDeputy,async(req,res,next)=>{try{await reviewTeacherRequest(req,res,req.params.id,req.session.user.school_id);}catch(e){next(e)}});
 app.get('/deputy/teachers/:id/edit',requireDeputy,async(req,res,next)=>{try{

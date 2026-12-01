@@ -598,6 +598,15 @@ app.post('/admin/deputy-messages/:id/reply',requireMainAdmin,async(req,res,next)
  res.redirect('/admin/deputy-messages?school_id='+r.rows[0].school_id);
 }catch(e){next(e)}});
 
+app.get('/deputy/materials/:code/qr.png',requireDeputy,async(req,res,next)=>{try{
+ const m=await query('SELECT code FROM materials WHERE code=$1 AND enabled=true',[req.params.code]);
+ if(!m.rowCount)return res.sendStatus(404);
+ const base=(process.env.APP_URL||`${req.protocol}://${req.get('host')}`).replace(/\/$/,'');
+ const target=`${base}/teacher/entries/new?material_code=${encodeURIComponent(m.rows[0].code)}`;
+ const png=await QRCode.toBuffer(target,{type:'png',width:420,margin:2,errorCorrectionLevel:'H'});
+ res.setHeader('Content-Type','image/png');res.setHeader('Cache-Control','private, no-store');res.send(png);
+}catch(e){next(e)}});
+ 
 app.get('/deputy-panel',requireDeputy,async(req,res,next)=>{try{
  const sid=req.session.user.school_id;
  const [school,requests,teachers,classes]=await Promise.all([
@@ -740,7 +749,9 @@ app.get('/teacher/entries/new',requireTeacher,async(req,res,next)=>{try{
   query('SELECT name FROM classes WHERE id=$1 AND school_id=$2 AND active=true',[u.class_id,u.school_id])
  ]);
  if(!cls.rowCount)return res.sendStatus(403);
- res.render('teacher-entry-form',{title:'Новая запись',materials:m.rows,students:students.rows,className:cls.rows[0].name});
+ const requestedMaterial=String(req.query.material_code||'');
+ const selectedMaterialCode=m.rows.some(x=>x.code===requestedMaterial)?requestedMaterial:null;
+ res.render('teacher-entry-form',{title:'Новая запись',materials:m.rows,students:students.rows,className:cls.rows[0].name,selectedMaterialCode});
  }catch(e){next(e)}});
 app.post('/teacher/entries',requireTeacher,async(req,res,next)=>{try{
  const u=req.session.user,q=Number(req.body.quantity),material=String(req.body.material_code||'');

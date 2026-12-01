@@ -1258,3 +1258,21 @@ body.eco-pointer-active:after{opacity:.65}
 .topbar{position:relative;z-index:1000!important;overflow:visible!important}
 .nav-more{position:relative;z-index:1002}
 .nav-more .nav-dropdown{z-index:1003}
+
+/* Компактное многоуровневое меню для девяти основных разделов ЭкоШколы. */
+@media(min-width:901px){
+ .topbar{gap:12px}
+ .nav{flex:1 1 540px;min-width:460px;justify-content:center}
+ .nav-main{flex-wrap:wrap;gap:4px}
+ .nav-main>a{padding:7px 8px;font-size:10px;min-height:34px}
+ .top-actions{flex:0 0 auto}
+}
+@media(min-width:901px) and (max-width:1300px){
+ .topbar{padding-left:22px;padding-right:22px}
+ .brand{min-width:190px}
+ .nav{min-width:440px}
+}
+@media(max-width:900px){
+ .nav-main{display:flex;flex-direction:column;align-items:stretch;width:100%}
+ .nav-main>a{justify-content:flex-start;width:100%}
+}

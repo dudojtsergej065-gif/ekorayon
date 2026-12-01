@@ -254,7 +254,33 @@ app.get('/eco-world',async(req,res,next)=>{try{
  }catch(e){next(e)}});
 app.get('/schools',(req,res)=>res.redirect('/class-passports'));
 app.get('/schools/:id',async(req,res,next)=>{try{const s=await query('SELECT * FROM schools WHERE id=$1 AND status=\'active\'',[req.params.id]);if(!s.rowCount)return res.status(404).render('error',{title:'Не найдено',message:'Школа не найдена.'});const [stats,classes,news]=await Promise.all([query(`SELECT m.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) total FROM materials m LEFT JOIN collection_entries e ON e.material_code=m.code AND e.school_id=$1 AND e.status='approved' WHERE m.enabled=true GROUP BY m.code,m.name ORDER BY m.name`,[req.params.id]),query('SELECT * FROM classes WHERE school_id=$1 AND active=true ORDER BY name',[req.params.id]),query('SELECT * FROM news WHERE school_id=$1 AND status=\'published\' ORDER BY created_at DESC LIMIT 10',[req.params.id])]);res.render('school-detail',{title:s.rows[0].name,school:s.rows[0],stats:stats.rows,classes:classes.rows,news:news.rows});}catch(e){next(e)}});
-app.get('/ratings',async(req,res,next)=>{try{const [r,m,classes,monthly,yearly,pointSchools]=await Promise.all([query(`SELECT s.id,s.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) total FROM schools s LEFT JOIN collection_entries e ON e.school_id=s.id AND e.status='approved' AND e.material_code IN ('paper','plastic') WHERE s.status='active' GROUP BY s.id ORDER BY total DESC,s.name`),query(`SELECT m.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) total FROM materials m LEFT JOIN collection_entries e ON e.material_code=m.code AND e.status='approved' WHERE m.enabled=true GROUP BY m.code,m.name ORDER BY total DESC`),query(`SELECT c.id,c.name class_name,s.id school_id,s.name school_name,COALESCE(SUM(e.quantity),0)::numeric(14,2) total FROM classes c JOIN schools s ON s.id=c.school_id LEFT JOIN collection_entries e ON e.class_id=c.id AND e.status='approved' AND e.material_code IN ('paper','plastic') WHERE c.active AND s.status='active' GROUP BY c.id,s.id ORDER BY total DESC,c.name`),query(`SELECT s.id,s.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) total FROM schools s LEFT JOIN collection_entries e ON e.school_id=s.id AND e.status='approved' AND e.material_code IN ('paper','plastic') AND date_trunc('month',e.period_month)=date_trunc('month',CURRENT_DATE) WHERE s.status='active' GROUP BY s.id ORDER BY total DESC LIMIT 10`),query(`SELECT s.id,s.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) total FROM schools s LEFT JOIN collection_entries e ON e.school_id=s.id AND e.status='approved' AND e.material_code IN ('paper','plastic') AND date_trunc('year',e.period_month)=date_trunc('year',CURRENT_DATE) WHERE s.status='active' GROUP BY s.id ORDER BY total DESC LIMIT 10`),query(`SELECT s.id,s.name,COALESCE(SUM(l.points),0)::numeric(14,2) points FROM schools s LEFT JOIN point_ledger l ON l.school_id=s.id WHERE s.status='active' GROUP BY s.id ORDER BY points DESC,s.name`)]);res.render('ratings',{title:'Рейтинги',schools:r.rows,materials:m.rows,classes:classes.rows,monthly:monthly.rows,yearly:yearly.rows,pointSchools:pointSchools.rows});}catch(e){next(e)}});
+app.get('/ratings',async(req,res,next)=>{try{
+ const [classes,materials,monthly,yearly]=await Promise.all([
+  query(`SELECT c.id,c.name class_name,
+   COALESCE(SUM(e.quantity) FILTER (WHERE e.status='approved' AND e.material_code IN ('paper','plastic')),0)::numeric(14,2) total,
+   COALESCE((SELECT SUM(l.points) FROM point_ledger l JOIN collection_entries pe ON pe.id=l.entry_id WHERE pe.class_id=c.id AND pe.status='approved'),0)::numeric(14,2) points
+   FROM classes c JOIN schools s ON s.id=c.school_id
+   LEFT JOIN collection_entries e ON e.class_id=c.id
+   WHERE c.active=true AND s.status='active' AND c.name ~ '^(5|6|7|8|9|10|11)([^0-9]|$)'
+   GROUP BY c.id ORDER BY total DESC,points DESC,c.name`),
+  query(`SELECT m.name,COALESCE(SUM(e.quantity),0)::numeric(14,2) total FROM materials m
+   LEFT JOIN collection_entries e ON e.material_code=m.code AND e.status='approved'
+   WHERE m.enabled=true GROUP BY m.code,m.name ORDER BY total DESC`),
+  query(`SELECT c.id,c.name class_name,
+   COALESCE(SUM(e.quantity) FILTER (WHERE e.status='approved' AND e.material_code IN ('paper','plastic')),0)::numeric(14,2) total,
+   COALESCE((SELECT SUM(l.points) FROM point_ledger l JOIN collection_entries pe ON pe.id=l.entry_id WHERE pe.class_id=c.id AND pe.status='approved' AND date_trunc('month',pe.period_month)=date_trunc('month',CURRENT_DATE)),0)::numeric(14,2) points
+   FROM classes c JOIN schools s ON s.id=c.school_id LEFT JOIN collection_entries e ON e.class_id=c.id AND date_trunc('month',e.period_month)=date_trunc('month',CURRENT_DATE)
+   WHERE c.active=true AND s.status='active' AND c.name ~ '^(5|6|7|8|9|10|11)([^0-9]|$)'
+   GROUP BY c.id ORDER BY total DESC,points DESC,c.name`),
+  query(`SELECT c.id,c.name class_name,
+   COALESCE(SUM(e.quantity) FILTER (WHERE e.status='approved' AND e.material_code IN ('paper','plastic')),0)::numeric(14,2) total,
+   COALESCE((SELECT SUM(l.points) FROM point_ledger l JOIN collection_entries pe ON pe.id=l.entry_id WHERE pe.class_id=c.id AND pe.status='approved' AND date_trunc('year',pe.period_month)=date_trunc('year',CURRENT_DATE)),0)::numeric(14,2) points
+   FROM classes c JOIN schools s ON s.id=c.school_id LEFT JOIN collection_entries e ON e.class_id=c.id AND date_trunc('year',e.period_month)=date_trunc('year',CURRENT_DATE)
+   WHERE c.active=true AND s.status='active' AND c.name ~ '^(5|6|7|8|9|10|11)([^0-9]|$)'
+   GROUP BY c.id ORDER BY total DESC,points DESC,c.name`)
+ ]);
+ res.render('ratings',{title:'Эко-лидеры школы',classes:classes.rows,materials:materials.rows,monthly:monthly.rows,yearly:yearly.rows});
+}catch(e){next(e)}});
 app.get('/search',async(req,res,next)=>{try{const term=(req.query.q||'').trim();if(!term)return res.render('search',{title:'Поиск',term,results:[]});const like='%'+term+'%';const r=await query(`SELECT * FROM (SELECT 'school' type,id,title,subtitle,url FROM (SELECT id,name title,COALESCE(locality,'') subtitle,'/schools/'||id url FROM schools WHERE status='active' AND (name ILIKE $1 OR locality ILIKE $1)) a UNION ALL SELECT 'news',id,title,category,'/news/'||id FROM news WHERE status='published' AND (title ILIKE $1 OR body ILIKE $1) UNION ALL SELECT 'class',c.id,c.name,s.name,'/schools/'||s.id FROM classes c JOIN schools s ON s.id=c.school_id WHERE c.active AND (c.name ILIKE $1 OR s.name ILIKE $1)) x ORDER BY title LIMIT 50`,[like]);res.render('search',{title:'Поиск',term,results:r.rows});}catch(e){next(e)}});
 
 async function loadPulseEvents(limit=30){

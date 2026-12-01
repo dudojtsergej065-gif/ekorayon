@@ -1,166 +1,37 @@
 <%- include('partials/header') %>
-
 <section class="home-hero">
-  <div class="hero-orbit orbit-a"></div><div class="hero-orbit orbit-b"></div>
-  <div class="hero-copy home-hero-copy">
-    <div class="home-time-greeting" aria-live="polite">
-      <span class="home-time-icon" id="homeTimeIcon" aria-hidden="true">☀️</span>
-      <span><strong id="homeTimeGreeting">Добрый день!</strong><small>Рады видеть тебя в ЭкоШколе Ошмяны</small></span>
-    </div>
-    <script>
-      (() => {
-        const greeting = document.getElementById('homeTimeGreeting');
-        const icon = document.getElementById('homeTimeIcon');
-        if (!greeting || !icon) return;
-        const updateGreeting = () => {
-          const hour = new Date().getHours();
-          let message = 'Доброй ночи!', symbol = '🌙';
-          if (hour >= 5 && hour < 12) { message = 'Доброе утро!'; symbol = '🌅'; }
-          else if (hour >= 12 && hour < 18) { message = 'Добрый день!'; symbol = '☀️'; }
-          else if (hour >= 18 && hour < 23) { message = 'Добрый вечер!'; symbol = '🌆'; }
-          greeting.textContent = message;
-          icon.textContent = symbol;
-        };
-        updateGreeting();
-        window.setInterval(updateGreeting, 60000);
-      })();
-    </script>
-    <span class="hero-kicker"><span class="live-dot"></span> <%= t('ЭКОЛОГИЧЕСКОЕ ДВИЖЕНИЕ ТВОЕГО РАЙОНА','ЭКАЛАГІЧНЫ РУХ ТВАЙГО РАЁНА') %></span>
-    <h1><%= t('МЕНЯЙ МИР.','МЯНЯЙ СВЕТ.') %><br><span><%= t('НАЧНИ СО СВОЕЙ','ПАЧНІ СА СВАЁЙ') %></span><br><em><%= t('ШКОЛЫ.','ШКОЛЫ.') %></em></h1>
-    <p><%= t('Собирай вторсырьё, участвуй в экоакциях, открывай достижения и помогай своему району становиться чище.','Збірай другасную сыравіну, удзельнічай у экаакцыях, адкрывай дасягненні і дапамагай свайму раёну станавіцца чысцейшым.') %></p>
-    <div class="actions home-actions">
-      <a class="btn primary" href="/schools"><%= t('Исследовать школы','Паглядзець школы') %> <span>↗</span></a>
-      <a class="btn ghost" href="/about"><%= t('Как это работает?','Як гэта працуе?') %></a>
-    </div>
-    <div class="hero-social-proof"><span class="proof-icon">♻</span><span>Один район. Много команд.<br><b>Одна большая цель.</b></span></div>
-  </div>
-  <div class="home-hero-art" aria-label="Иллюстрация экологичного будущего">
-    <div class="art-glow"></div><div class="planet-ring"></div><div class="planet"></div>
-    <div class="art-spark spark-one">✦</div><div class="art-spark spark-two">✧</div><div class="art-spark spark-three">✳</div>
-    <div class="art-cloud cloud-left"></div><div class="art-cloud cloud-right"></div>
-    <div class="art-hill hill-back"></div><div class="art-hill hill-front"></div>
-    <div class="art-tree tree-left"><i></i><b></b></div><div class="art-tree tree-right"><i></i><b></b></div>
-    <div class="eco-tower"><span>♻</span><small>НОВЫЙ СТАРТ</small></div>
-    <div class="floating-chip chip-top"><span>🌱</span> Действуй экологично</div>
-    <div class="floating-chip chip-bottom"><span>⚡</span> Твой вклад важен</div>
-    <div class="art-bottom-label">БУДУЩЕЕ НАЧИНАЕТСЯ ЗДЕСЬ <b>↗</b></div>
-  </div>
-  <div class="hero-bottom-line"><span>ЭкоШкола Ошмяны / 2026</span><span>ДУМАЙ ЭКОЛОГИЧНО · ДЕЙСТВУЙ СЕЙЧАС</span></div>
+ <div class="hero-orbit orbit-a"></div><div class="hero-orbit orbit-b"></div>
+ <div class="hero-copy home-hero-copy">
+  <div class="home-time-greeting" aria-live="polite"><span class="home-time-icon" id="homeTimeIcon">☀️</span><span><strong id="homeTimeGreeting">Добрый день!</strong><small>Рады видеть тебя в ЭкоШколе Ошмяны</small></span></div>
+  <script>(()=>{const g=document.getElementById('homeTimeGreeting'),i=document.getElementById('homeTimeIcon');if(!g||!i)return;const u=()=>{const h=new Date().getHours();let m='Доброй ночи!',s='🌙';if(h>=5&&h<12){m='Доброе утро!';s='🌅'}else if(h>=12&&h<18){m='Добрый день!';s='☀️'}else if(h>=18&&h<23){m='Добрый вечер!';s='🌆'}g.textContent=m;i.textContent=s};u();window.setInterval(u,60000)})();</script>
+  <span class="hero-kicker"><span class="live-dot"></span> ЭКОЛОГИЧЕСКАЯ ПЛАТФОРМА ОДНОЙ ШКОЛЫ</span>
+  <h1>МЕНЯЙ МИР.<br><span>НАЧНИ СО СВОЕГО</span><br><em>КЛАССА.</em></h1>
+  <p>ЭкоШкола объединяет учеников 5–11 классов, учителей и администрацию ГУО «Средняя школа № 3 г. Ошмяны». Собирай вторсырьё, открывай новые возможности и превращай полезные идеи в реальные дела.</p>
+  <div class="actions home-actions"><a class="btn primary" href="/class-passports">Открыть классы <span>↗</span></a><a class="btn ghost" href="/rules">Как работает платформа?</a></div>
+  <div class="hero-social-proof"><span class="proof-icon">♻</span><span>Одна школа. Много идей.<br><b>Общее экологичное будущее.</b></span></div>
+ </div>
+ <div class="home-hero-art" aria-label="Экологичное будущее"><div class="art-glow"></div><div class="planet-ring"></div><div class="planet"></div><div class="art-spark spark-one">✦</div><div class="art-spark spark-two">✧</div><div class="art-spark spark-three">✳</div><div class="art-cloud cloud-left"></div><div class="art-cloud cloud-right"></div><div class="art-hill hill-back"></div><div class="art-hill hill-front"></div><div class="art-tree tree-left"><i></i><b></b></div><div class="art-tree tree-right"><i></i><b></b></div><div class="eco-tower"><span>♻</span><small>НАЧНИ С СЕБЯ</small></div><div class="floating-chip chip-top"><span>🌱</span> Действуй экологично</div><div class="floating-chip chip-bottom"><span>⚡</span> Твой вклад важен</div><div class="art-bottom-label">БУДУЩЕЕ НАЧИНАЕТСЯ ЗДЕСЬ <b>↗</b></div></div>
+ <div class="hero-bottom-line"><span>ЭкоШкола Ошмяны · 2026</span><span>ДУМАЙ ЭКОЛОГИЧНО · ДЕЙСТВУЙ СЕЙЧАС</span></div>
 </section>
-
 <section class="stats-grid home-stats">
-  <div class="stat stat-main"><span class="stat-icon">♻</span><span><%= t('Собрано вторсырья','Сабрана другаснай сыравіны') %></span><strong><%= Number(total).toLocaleString('ru-RU') %> <small>кг</small></strong><i>Вклад школ района</i></div>
-  <div class="stat stat-schools"><span class="stat-icon">🏫</span><span><%= t('Школы в движении','Школы ў руху') %></span><strong><%= schoolCount %></strong><i>Команды участников</i></div>
-  <div class="stat stat-classes"><span class="stat-icon">⚡</span><span><%= t('Активные классы','Актыўныя класы') %></span><strong><%= classCount %></strong><i>Маленькие шаги — большой эффект</i></div>
-  <div class="stat stat-mission"><span class="stat-icon">🌍</span><span>Наша миссия</span><strong>0 <small>отходов</small></strong><i>Больше заботы о планете</i></div>
+ <div class="stat stat-main"><span class="stat-icon">♻</span><span>Подтверждено вторсырья</span><strong><%= Number(total).toLocaleString('ru-RU') %> <small>кг</small></strong><i>Общий результат школы</i></div>
+ <div class="stat stat-classes"><span class="stat-icon">⚡</span><span>Классы 5–11</span><strong><%= classCount %></strong><i>Участники школьного движения</i></div>
+ <div class="stat stat-mission"><span class="stat-icon">🌍</span><span>Наша цель</span><strong>БОЛЬШЕ <small>заботы</small></strong><i>Меньше отходов — больше пользы</i></div>
 </section>
-
-<section class="home-earth-launch"><div class="home-earth-launch-art"><span>🌍</span><i></i><b>✦</b></div><div><span class="eyebrow">ГЛАВНАЯ МИССИЯ РАЙОНА</span><h2>МИССИЯ <em>«ЗЕМЛЯ»</em></h2><p>Одна планета. Одна команда. Общий прогресс, который складывается из реальных результатов школ.</p><a class="btn primary" href="/mission-earth">Открыть миссию ↗</a></div><div class="home-earth-launch-tag"><span>РАСТЁМ</span><br><strong>ВМЕСТЕ</strong></div></section>
-
 <section class="home-quickstart">
- <div class="home-quickstart-head"><div><span class="eyebrow">ТВОЯ ЭКОИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ</span><h2>Открой <em>возможности</em> ЭкоШколы Ошмяны</h2><p>Не ограничивайся одним разделом. Здесь можно исследовать, создавать, соревноваться и видеть реальные результаты.</p></div><span class="home-quickstart-orbit">✳</span></div>
+ <div class="home-quickstart-head"><div><span class="eyebrow">ДЕВЯТЬ НАПРАВЛЕНИЙ · ОДНА ШКОЛА</span><h2>Открой <em>возможности</em> ЭкоШколы</h2><p>Следи за результатами, узнавай новое, помогай людям и создавай город будущего.</p></div><span class="home-quickstart-orbit">✳</span></div>
  <div class="home-feature-grid">
-  <a class="home-feature-card feature-world" href="/eco-world"><span class="home-feature-icon">🌍</span><small>ТВОЯ ЭКОСИСТЕМА</small><b>ЭКОМИР</b><p>Эко-паспорт, виртуальный сад, уровни и достижения.</p><i>Исследовать мир ↗</i><span class="home-feature-glow"></span></a>
-  <a class="home-feature-card feature-city" href="/city-builder"><span class="home-feature-icon">🏙️</span><small>ТВОРЧЕСКАЯ МАСТЕРСКАЯ</small><b>Город будущего</b><p>Построй экологичный район и проверь свои идеи.</p><i>Начать строительство ↗</i><span class="home-feature-glow"></span></a>
-  <a class="home-feature-card feature-missions" href="/missions"><span class="home-feature-icon">⚡</span><small>ДЕЙСТВУЙ И МЕНЯЙ</small><b>Эко-задания</b><p>Выполняй полезные задания и участвуй в жизни проекта.</p><i>Выбрать задание ↗</i><span class="home-feature-glow"></span></a>
-  <a class="home-feature-card feature-awards" href="/achievements"><span class="home-feature-icon">🏆</span><small>ТВОИ ПОБЕДЫ</small><b>Достижения</b><p>Открывай награды за вклад в экологическое движение.</p><i>Посмотреть награды ↗</i><span class="home-feature-glow"></span></a>
-  <a class="home-feature-card feature-battles" href="/battles"><span class="home-feature-icon">🔥</span><small>КОМАНДНЫЙ ДУХ</small><b>Эко-баттлы</b><p>Следи за соревнованиями и поддерживай свою команду.</p><i>На арену ↗</i><span class="home-feature-glow"></span></a>
-  <a class="home-feature-card feature-professions" href="/future-professions"><span class="home-feature-icon">🛰️</span><small>ТВОЁ БУДУЩЕЕ</small><b>Профессии будущего</b><p>Открой экологические профессии и найди интересное направление.</p><i>Исследовать профессии ↗</i><span class="home-feature-glow"></span></a>
-  <a class="home-feature-card feature-schools" href="/schools"><span class="home-feature-icon">🏫</span><small>ЕДИНАЯ СЕТЬ</small><b>Школы района</b><p>Знакомься с участниками и их экологическими результатами.</p><i>Найти школу ↗</i><span class="home-feature-glow"></span></a>
- </div>
- <div class="home-feature-grid home-feature-grid-extra">
-  <a class="home-feature-card feature-live" href="/live"><span class="home-feature-icon">📡</span><small>ОТКРЫТЫЕ ДАННЫЕ</small><b>ЭкоШкола Ошмяны LIVE</b><p>Смотри подтверждённые результаты и экологический пульс района.</p><i>Открыть LIVE ↗</i><span class="home-feature-glow"></span></a>
-  <a class="home-feature-card feature-passports" href="/class-passports"><span class="home-feature-icon">🎓</span><small>ИСТОРИЯ КОМАНД</small><b>Экопаспорта классов</b><p>Узнай, как каждый класс помогает своему району.</p><i>Открыть паспорта ↗</i><span class="home-feature-glow"></span></a>
-  <a class="home-feature-card feature-expeditions" href="/expeditions"><span class="home-feature-icon">🧭</span><small>ОБЩИЕ МИССИИ</small><b>Экологические экспедиции</b><p>Объединяй школы в большие экологические приключения.</p><i>В экспедицию ↗</i><span class="home-feature-glow"></span></a>
- </div>
- <div class="home-idea-box"><div><span>💡 ИДЕЯ ДЛЯ ДОБРОГО ДЕЛА</span><b id="homeEcoIdea">Начни с маленького шага — он тоже имеет значение.</b><small>Небольшие привычки помогают заботиться об окружающей среде каждый день.</small></div><button type="button" id="homeEcoIdeaButton">Другая идея ↻</button></div>
-</section>
-
-<section class="home-journey">
- <div class="home-journey-title"><span class="eyebrow">ПРОСТО НАЧАТЬ</span><h2>Твой путь в <em>ЭкоШколе Ошмяны</em></h2><p>Четыре шага, которые помогут включиться в общее движение.</p></div>
- <div class="home-journey-steps">
-  <article><span>01</span><i>🏫</i><b>Найди свою школу</b><small>Узнай, участвует ли твоя команда в проекте.</small></article>
-  <article><span>02</span><i>♻️</i><b>Выбери полезное дело</b><small>Сортируй вторсырьё и участвуй в экологических инициативах.</small></article>
-  <article><span>03</span><i>📊</i><b>Следи за результатом</b><small>Смотри подтверждённые показатели и новости района.</small></article>
-  <article><span>04</span><i>🌱</i><b>Вдохновляй других</b><small>Делись идеями и помогай своей команде расти.</small></article>
+  <a class="home-feature-card feature-live" href="/live"><span class="home-feature-icon">📡</span><small>РЕАЛЬНЫЕ РЕЗУЛЬТАТЫ</small><b>Лайв</b><p>Общая статистика школы, подтверждённые сборы и динамика результатов.</p><i>Открыть Лайв ↗</i></a>
+  <a class="home-feature-card feature-passports" href="/class-passports"><span class="home-feature-icon">🎓</span><small>КОМАНДЫ 5–11 КЛАССОВ</small><b>Классы школы</b><p>Сведения о классах, участниках и подтверждённых результатах.</p><i>Открыть классы ↗</i></a>
+  <a class="home-feature-card feature-awards" href="/ratings"><span class="home-feature-icon">🏆</span><small>ЧЕСТНОЕ СОРЕВНОВАНИЕ</small><b>Рейтинг</b><p>Сравнение классов по собранным килограммам и набранным баллам.</p><i>Посмотреть рейтинг ↗</i></a>
+  <a class="home-feature-card feature-prizes" href="/prizes"><span class="home-feature-icon">🎁</span><small>МОТИВАЦИЯ И НАГРАДЫ</small><b>Призы</b><p>Узнай, какие награды доступны и сколько баллов нужно для обмена.</p><i>Выбрать приз ↗</i></a>
+  <a class="home-feature-card feature-professions" href="/future-professions"><span class="home-feature-icon">🛰️</span><small>ТВОЁ БУДУЩЕЕ</small><b>Профессии будущего</b><p>Исследуй новые специальности на стыке технологий, природы и науки.</p><i>Исследовать профессии ↗</i></a>
+  <a class="home-feature-card feature-residents" href="/resident-help"><span class="home-feature-icon">🌱</span><small>ПОЛЬЗА ДЛЯ ГОРОДА</small><b>Помощь жителям</b><p>Полезные советы и экологические решения для жителей Ошмян.</p><i>Узнать больше ↗</i></a>
+  <a class="home-feature-card feature-city" href="/city-builder"><span class="home-feature-icon">🏙️</span><small>ТВОЯ ИДЕЯ — ТВОЙ ГОРОД</small><b>Конструктор города</b><p>Создай экологичный город будущего и проверь свои решения.</p><i>Начать проектировать ↗</i></a>
+  <a class="home-feature-card feature-assistant" href="/assistant"><span class="home-feature-icon">🤖</span><small>ВОПРОС ЕСТЬ?</small><b>Экопомощник</b><p>Спроси о сортировке, школьных инициативах и работе платформы.</p><i>Задать вопрос ↗</i></a>
+  <a class="home-feature-card feature-news" href="/news-list"><span class="home-feature-icon">📣</span><small>СОБЫТИЯ ШКОЛЫ</small><b>Новости</b><p>Следи за объявлениями, школьными акциями и важными событиями.</p><i>Читать новости ↗</i></a>
  </div>
 </section>
-<script>
-(()=>{const ideas=['Используй многоразовую бутылку вместо одноразовой.','Перед сортировкой проверь, какие материалы принимает пункт сбора.','Дай вещам вторую жизнь: отремонтируй, обменяй или передай тому, кому они нужны.','Выключай свет и технику, когда они не используются.','Попробуй пройти короткий маршрут пешком или на велосипеде, если это безопасно.','Расскажи одноклассникам об одном простом способе сократить отходы.','Используй обе стороны листа бумаги для черновиков.'];const out=document.getElementById('homeEcoIdea'),btn=document.getElementById('homeEcoIdeaButton');if(!out||!btn)return;let last=-1;btn.addEventListener('click',()=>{let n;do{n=Math.floor(Math.random()*ideas.length)}while(n===last);last=n;out.classList.remove('idea-pop');void out.offsetWidth;out.textContent=ideas[n];out.classList.add('idea-pop')})})();
-</script>
-
-<section class="eco-public-launch"><div class="eco-public-launch-head"><span class="eyebrow">ПОЛЕЗНО КАЖДОМУ ЖИТЕЛЮ</span><h2>ЭкоШкола Ошмяны — не только для школ</h2><p>Находи пункты приёма, учись сортировать, считай свой вклад и участвуй в жизни района.</p></div><div class="eco-public-launch-grid"><a href="/eco-map"><span>🗺️</span><b>ЭКОКАРТА</b><small>Пункты приёма вторсырья</small></a><a href="/eco-calculator"><span>🧮</span><b>ЭКОКАЛЬКУЛЯТОР</b><small>Посчитай собранный вес</small></a><a href="/sorting-guide"><span>📖</span><b>КУДА ЭТО СДАТЬ?</b><small>Понятный справочник</small></a><a href="/eco-calendar"><span>📅</span><b>ЭКОКАЛЕНДАРЬ</b><small>Акции и мероприятия</small></a><a href="/resident-help"><span>🌱</span><b>ПОМОЩЬ ЖИТЕЛЯМ</b><small>Ответы на важные вопросы</small></a></div></section><section class="home-pulse-preview">
-  <div class="home-pulse-intro"><span class="eyebrow">◉ ЖИВАЯ ЛЕНТА РАЙОНА</span><h2>Пульс <em>ЭкоШколы Ошмяны</em></h2><p>Реальные события, подтверждённые результаты и достижения школ — всё в одном месте.</p><a class="btn primary" href="/pulse">Открыть пульс района ↗</a></div>
-  <div class="home-pulse-list"><% if(pulseEvents.length){ pulseEvents.forEach((event)=>{ %><a class="home-pulse-item" href="<%= event.url %>"><span class="home-pulse-icon"><%= ({collection:'♻',mission:'⚡',achievement:'🏆',news:'📣'})[event.kind]||'🌱' %></span><span><b><%= event.title %></b><small><%= event.school_name %> · <%= new Date(event.happened_at).toLocaleDateString('ru-RU') %></small></span><i>↗</i></a><% }) }else{ %><div class="home-pulse-empty">Первые события появятся после подтверждения результатов школ.</div><% } %></div>
-</section>
-
-
-<section class="home-choice-lab" id="homeChoiceLab">
- <div class="home-choice-head">
-  <div><span class="eyebrow"><%= t('МИКРОКВЕСТ · 30 СЕКУНД','МІКРАКВЕСТ · 30 СЕКУНД') %></span>
-   <h2><%= t('Одно решение —','Адно рашэнне —') %> <em><%= t('большой эффект','вялікі эфект') %></em></h2>
-   <p><%= t('Проверь, как ты поступишь в экологичной ситуации. Три коротких раунда — и ты узнаешь свой уровень экомышления.','Правер, як ты паступіш у экалагічнай сітуацыі. Тры кароткія раўнды — і ты даведаешся свой узровень экалагічнага мыслення.') %></p>
-  </div>
-  <div class="home-choice-emblem"><span>♻</span><small>ЭКО<br>ВЫБОР</small></div>
- </div>
- <div class="home-choice-game">
-  <div class="home-choice-meta"><span id="homeChoiceRound"><%= t('РАУНД','РАЎНД') %> 1 / 3</span><span id="homeChoiceScore"><%= t('ТВОИ БАЛЛЫ','ТВАЕ БАЛЫ') %>: 0</span></div>
-  <div class="home-choice-progress"><i id="homeChoiceProgress"></i></div>
-  <h3 id="homeChoiceQuestion"><%= t('После школьного мероприятия осталось много чистых пластиковых бутылок. Что сделаешь?','Пасля школьнага мерапрыемства засталося шмат чыстых пластыкавых бутэлек. Што зробіш?') %></h3>
-  <div class="home-choice-options" id="homeChoiceOptions">
-   <button type="button" data-choice="0"><span>01</span><b><%= t('Сложу всё в общий мусорный пакет','Складу ўсё ў агульны смеццевы пакет') %></b><i>↗</i></button>
-   <button type="button" data-choice="1"><span>02</span><b><%= t('Отделю пластик и подготовлю его к сдаче','Аддзялю пластык і падрыхтую яго да здачы') %></b><i>↗</i></button>
-   <button type="button" data-choice="2"><span>03</span><b><%= t('Оставлю бутылки на месте','Пакіну бутэлькі на месцы') %></b><i>↗</i></button>
-  </div>
-  <div class="home-choice-feedback" id="homeChoiceFeedback" role="status" aria-live="polite" hidden></div>
-  <div class="home-choice-controls"><span id="homeChoiceHint"><%= t('Выбери вариант — здесь нет регистрации и сохранения результатов.','Выберы варыянт — тут няма рэгістрацыі і захавання вынікаў.') %></span><button type="button" id="homeChoiceNext" hidden><%= t('Следующий раунд','Наступны раўнд') %> ↗</button><button type="button" id="homeChoiceRestart" hidden><%= t('Пройти ещё раз','Прайсці яшчэ раз') %> ↻</button></div>
- </div>
-</section>
-<script>
-(()=>{
- const root=document.getElementById('homeChoiceLab');if(!root)return;
- const t=(ru,be)=>document.documentElement.lang==='be'?be:ru;
- const rounds=[
-  {q:t('После школьного мероприятия осталось много чистых пластиковых бутылок. Что сделаешь?','Пасля школьнага мерапрыемства засталося шмат чыстых пластыкавых бутэлек. Што зробіш?'),a:[t('Сложу всё в общий мусорный пакет','Складу ўсё ў агульны смеццевы пакет'),t('Отделю пластик и подготовлю его к сдаче','Аддзялю пластык і падрыхтую яго да здачы'),t('Оставлю бутылки на месте','Пакіну бутэлькі на месцы')],correct:1,why:t('Верно! Чистый пластик лучше отделить от смешанных отходов и подготовить по правилам местного пункта приёма.','Правільна! Чысты пластык лепш аддзяліць ад змешаных адходаў і падрыхтаваць паводле правілаў мясцовага пункта прыёму.')},
-  {q:t('Класс хочет украсить кабинет к празднику. Какой вариант экологичнее?','Клас хоча ўпрыгожыць кабінет да свята. Які варыянт больш экалагічны?'),a:[t('Купить много одноразового декора','Купіць шмат аднаразовага дэкору'),t('Сделать украшения из того, что уже есть, и использовать их снова','Зрабіць упрыгожанні з таго, што ўжо ёсць, і выкарыстоўваць іх зноў'),t('Отказаться от украшений и выбросить старые','Адмовіцца ад упрыгожанняў і выкінуць старыя')],correct:1,why:t('Отличный выбор! Повторное использование вещей помогает сокращать количество отходов и развивает творчество.','Выдатны выбар! Паўторнае выкарыстанне рэчаў дапамагае скарачаць колькасць адходаў і развівае творчасць.')},
-  {q:t('После уроков у класса осталась стопка чистой бумаги. Как поступить экологичнее?','Пасля ўрокаў у класа засталася стос чыстай паперы. Як зрабіць больш экалагічна?'),a:[t('Выбросить её в общий мусор','Выкінуць яе ў агульнае смецце'),t('Отложить бумагу отдельно и подготовить к сдаче','Адкласці паперу асобна і падрыхтаваць да здачы'),t('Намочить бумагу перед сбором','Намачыць паперу перад зборам')],correct:1,why:t('Верно! Чистую и сухую бумагу нужно собирать отдельно и передавать организаторам по правилам проекта.','Правільна! Чыстую і сухую паперу трэба збіраць асобна і перадаваць арганізатарам паводле правілаў праекта.')}
- ];
- let index=0,score=0,answered=false;
- const q=root.querySelector('#homeChoiceQuestion'),opts=root.querySelector('#homeChoiceOptions'),feedback=root.querySelector('#homeChoiceFeedback'),next=root.querySelector('#homeChoiceNext'),restart=root.querySelector('#homeChoiceRestart'),round=root.querySelector('#homeChoiceRound'),scoreEl=root.querySelector('#homeChoiceScore'),bar=root.querySelector('#homeChoiceProgress'),hint=root.querySelector('#homeChoiceHint');
- const render=()=>{
-  const item=rounds[index];q.textContent=item.q;round.textContent=t('РАУНД','РАЎНД')+' '+(index+1)+' / 3';scoreEl.textContent=t('ТВОИ БАЛЛЫ','ТВАЕ БАЛЫ')+': '+score;bar.style.width=(index/3*100)+'%';
-  opts.replaceChildren();item.a.forEach((answer,i)=>{const b=document.createElement('button');b.type='button';b.dataset.choice=String(i);const n=document.createElement('span');n.textContent=String(i+1).padStart(2,'0');const label=document.createElement('b');label.textContent=answer;const arrow=document.createElement('i');arrow.textContent='↗';b.append(n,label,arrow);b.addEventListener('click',()=>choose(i));opts.append(b)});
-  feedback.hidden=true;feedback.textContent='';next.hidden=true;restart.hidden=true;hint.hidden=false;answered=false;
- };
- const choose=(choice)=>{
-  if(answered)return;answered=true;const item=rounds[index],correct=choice===item.correct;if(correct)score++;
-  [...opts.children].forEach((b,i)=>{b.disabled=true;if(i===item.correct)b.classList.add('is-correct');else if(i===choice)b.classList.add('is-wrong')});
-  feedback.textContent=(correct?t('✓ Отлично! ','✓ Выдатна! '):t('Есть над чем подумать. ','Ёсць над чым падумаць. '))+item.why;feedback.classList.toggle('is-good',correct);feedback.hidden=false;scoreEl.textContent=t('ТВОИ БАЛЛЫ','ТВАЕ БАЛЫ')+': '+score;bar.style.width=((index+1)/3*100)+'%';hint.hidden=true;
-  if(index<2)next.hidden=false;else{restart.hidden=false;q.textContent=t('Твой результат — ','Твой вынік — ')+score+'/3';round.textContent=t('КВЕСТ ЗАВЕРШЁН','КВЕСТ ЗАВЕРШАНЫ');feedback.textContent+=score===3?t(' Ты настоящий экоэксперт!',' Ты сапраўдны экаэксперт!'):score===2?t(' Отличный результат — продолжай замечать экологичные решения!',' Выдатны вынік — працягвай заўважаць экалагічныя рашэнні!'):t(' Теперь ты знаешь, на что обратить внимание в следующий раз.',' Цяпер ты ведаеш, на што звярнуць увагу наступным разам.');}
- };
- next.addEventListener('click',()=>{if(index<2){index++;render()}});
- restart.addEventListener('click',()=>{index=0;score=0;render()});
- render();
-})();
-</script>
-
-<section class="section home-leaders-section">
-  <div class="section-head"><div><span class="eyebrow home-eyebrow">🏆 ДВИЖЕНИЕ ЛИДЕРОВ</span><h2><%= t('Кто меняет район?','Хто змяняе раён?') %></h2><p class="section-subtitle">Школы, которые уже делают реальные шаги к чистому будущему.</p></div><a class="text-link home-more-link" href="/ratings"><%= t('Смотреть рейтинг','Глядзець рэйтынг') %> <b>↗</b></a></div>
-  <div class="leader-grid home-leader-grid"><% if(leaders.length){leaders.forEach((s,i)=>{ %>
-    <a class="leader-card home-leader-card rank-<%= i+1 %>" href="/schools/<%= s.id %>"><span class="rank"><%= ['01','02','03'][i] || String(i+1).padStart(2,'0') %></span><span class="leader-cup"><%= ['🥇','🥈','🥉'][i] || '🌿' %></span><h3><%= s.name %></h3><strong><%= Number(s.total).toLocaleString('ru-RU') %> <small>кг</small></strong><small class="leader-caption">Предварительные + подтверждённые результаты</small><span class="leader-arrow">↗</span></a>
-  <%})}else{%><div class="empty">Пока нет опубликованных результатов. Станьте первой школой-участницей!</div><%}%></div>
-</section>
-
-<section class="home-mission-panel">
-  <div class="mission-decoration">✳</div>
-  <div class="mission-copy"><span class="eyebrow">ТВОЯ КОМАНДА МОЖЕТ БОЛЬШЕ</span><h2>Не просто сортируй.<br><em>Создавай перемены.</em></h2><p>ЭкоШкола Ошмяны объединяет школы, учеников и педагогов в одном экологическом движении. Каждый килограмм вторсырья и каждое участие в добром деле приближают нас к общей цели.</p><a class="btn mission-btn" href="/about">Узнать о проекте <span>↗</span></a></div>
-  <div class="mission-visual"><div class="mission-circle circle-one"></div><div class="mission-circle circle-two"></div><div class="mission-planet">🌍</div><div class="mission-leaf leaf-a">🌿</div><div class="mission-leaf leaf-b">🍃</div><div class="mission-sticker">СДЕЛАЕМ<br>МИР<br>ЗЕЛЁНЫМ!</div></div>
-</section>
-
-<section class="section home-news-section"><div class="section-head"><div><span class="eyebrow home-eyebrow">📣 БУДЬ В ТЕМЕ</span><h2><%= t('Новости и события','Навіны і падзеі') %></h2><p class="section-subtitle">Экоакции, инициативы и важные события нашего района.</p></div></div><div class="news-grid home-news-grid"><% news.forEach((n,i)=>{ %><a class="news-card home-news-card news-tone-<%= i%3 %>" href="/news/<%= n.id %>"><span class="tag"><%= n.category %></span><span class="news-deco"><%= ['✳','🌱','⚡'][i%3] %></span><h3><%= n.title %></h3><p><%= n.body.slice(0,150) %><%= n.body.length>150?'…':'' %></p><small><%= new Date(n.created_at).toLocaleDateString('ru-RU') %><% if(n.school_name){ %> · <%= n.school_name %><% } %></small><span class="news-open">Открыть ↗</span></a><% }) %><% if(!news.length){ %><div class="empty">Новости появятся здесь после публикации администрацией.</div><% } %></div></section>
-
-<section class="world-promo"><div><span class="eyebrow"><%= t('НОВАЯ ЭКОСИСТЕМА','НОВАЯ ЭКАСІСТЭМА') %></span><h2><%= t('Построй мир будущего!','Пабудуй свет будучыні!') %></h2><p><%= t('Открывай новые природные зоны, собирай достижения и участвуй в эко-баттлах вместе со своей школой.','Адкрывай новыя прыродныя зоны, збірай дасягненні і ўдзельнічай у эка-батлах разам са сваёй школай.') %></p><div class="actions"><a class="btn primary" href="/world"><%= t('Войти в виртуальный мир','Увайсці ў віртуальны свет') %> ↗</a><a class="btn ghost" href="/battles"><%= t('Смотреть баттлы','Глядзець батлы') %></a></div></div><div class="world-promo-art"><span>🌍</span><i>🌱</i><b>✨</b><small>МИР БУДУЩЕГО</small></div></section>
-
-<section class="home-final-cta"><div><span class="eyebrow">ТВОЙ ХОД</span><h2>Будущее не ждёт.<br><em>Действуй сегодня!</em></h2></div><a class="btn cta-btn" href="/schools">Найти свою школу <span>↗</span></a><span class="cta-symbol">♻</span></section>
-
+<section class="section home-news-section"><div class="section-head"><div><span class="eyebrow home-eyebrow">📣 БУДЬ В ТЕМЕ</span><h2>Новости ЭкоШколы</h2><p class="section-subtitle">Объявления, школьные инициативы и важные события.</p></div><a class="text-link home-more-link" href="/news-list">Все новости <b>↗</b></a></div><div class="news-grid home-news-grid"><% if(news.length){news.forEach((n,i)=>{ %><a class="news-card home-news-card news-tone-<%= i%3 %>" href="/news/<%= n.id %>"><span class="tag"><%= n.category %></span><span class="news-deco"><%= ['✳','🌱','⚡'][i%3] %></span><h3><%= n.title %></h3><p><%= n.body.slice(0,150) %><%= n.body.length>150?'…':'' %></p><small><%= new Date(n.created_at).toLocaleDateString('ru-RU') %></small><span class="news-open">Открыть ↗</span></a><%})}else{%><div class="empty">Новости появятся здесь после публикации администрацией школы.</div><%}%></div></section>
+<section class="home-final-cta"><div><span class="eyebrow">ТВОЙ ХОД</span><h2>Будущее не ждёт.<br><em>Действуй сегодня!</em></h2></div><a class="btn cta-btn" href="/live">Смотреть результат <span>↗</span></a><span class="cta-symbol">♻</span></section>
 <%- include('partials/footer') %>
